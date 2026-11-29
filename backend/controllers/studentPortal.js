@@ -123,8 +123,7 @@ exports.getDashboard = asyncHandler(async (req, res) => {
             exam: { $in: publishedExams.map((exam) => exam._id) },
         })
             .populate('exam', 'examId name type subject grade examDate totalMarks academicYear')
-            .sort('-createdAt')
-            .limit(5),
+            .lean(),
         buildAttendanceSummary(student, period),
         Announcement.find({
             $or: [
@@ -150,6 +149,21 @@ exports.getDashboard = asyncHandler(async (req, res) => {
         }),
     ]);
 
+    const sortedYearMarks = latestResults
+        .filter((m) => m.exam)
+        .sort((a, b) => new Date(b.exam.examDate) - new Date(a.exam.examDate));
+    const completedYearMarks = sortedYearMarks.filter((m) => m.resultStatus === 'Completed');
+    const examAverage = completedYearMarks.length > 0
+        ? Math.round(
+            completedYearMarks.reduce((sum, m) => sum + Number(m.percentage || 0), 0) / completedYearMarks.length
+        )
+        : null;
+    const latestCompleted = completedYearMarks[0] || null;
+    const previousCompleted = completedYearMarks[1] || null;
+    const vsLastExam = latestCompleted && previousCompleted
+        ? Math.round(Number(latestCompleted.percentage || 0) - Number(previousCompleted.percentage || 0))
+        : null;
+
     const feeSummary = buildFeeSummary(feeInvoices);
     const currentMonthInvoices = feeInvoices.filter((inv) => inv.billingMonth === currentBillingMonth);
     const currentMonthUnpaid = currentMonthInvoices.find((inv) => inv.status === 'Unpaid');
@@ -161,7 +175,13 @@ exports.getDashboard = asyncHandler(async (req, res) => {
             student,
             classes: enrollments.map((item) => item.assignedClass),
             ratings,
-            latestResults,
+            latestResults: sortedYearMarks.slice(0, 5),
+            examSummary: {
+                count: completedYearMarks.length,
+                averagePercentage: examAverage,
+                latestPercentage: latestCompleted ? Math.round(Number(latestCompleted.percentage || 0)) : null,
+                vsLastExam,
+            },
             attendance,
             announcements,
             materials,

@@ -65,6 +65,15 @@ const scoreTone = (percentage) => {
     return 'text-rose-700 bg-rose-50 border-rose-300';
 };
 
+const getOLGrade = (score) => {
+    const n = Number(score || 0);
+    if (n >= 75) return 'A';
+    if (n >= 65) return 'B';
+    if (n >= 50) return 'C';
+    if (n >= 35) return 'S';
+    return 'F';
+};
+
 const getGradeMeta = (grade) => {
     if (grade === 'A') {
         return {
@@ -101,10 +110,29 @@ const getGradeMeta = (grade) => {
     };
 };
 
-const RatingCard = ({ rating, latestSubjectResult }) => {
-    const gradeMeta = getGradeMeta(rating.ratingGrade);
-    const ratingDiff = Number(rating.change || 0);
-    const avgScore = Math.round(rating.components?.recentPerformance ?? rating.overallRating ?? 0);
+const RatingCard = ({ rating, subjectResults = [] }) => {
+    const latestSubjectResult = subjectResults[0] || null;
+    const previousSubjectResult = subjectResults[1] || null;
+    const avgScore =
+        subjectResults.length > 0
+            ? Math.round(
+                  subjectResults.reduce((sum, r) => sum + Number(r.percentage || 0), 0) /
+                      subjectResults.length
+              )
+            : Math.round(rating.components?.recentPerformance ?? rating.overallRating ?? 0);
+    const displayGrade = getOLGrade(avgScore);
+    const gradeMeta = getGradeMeta(displayGrade);
+    const latestPct =
+        latestSubjectResult?.percentage != null
+            ? Math.round(Number(latestSubjectResult.percentage))
+            : null;
+    const scoreDiff =
+        latestSubjectResult && previousSubjectResult
+            ? Math.round(
+                  Number(latestSubjectResult.percentage || 0) -
+                      Number(previousSubjectResult.percentage || 0)
+              )
+            : null;
 
     return (
         <article className="app-card p-4 sm:p-6 text-slate-900 border border-slate-200 bg-white">
@@ -122,55 +150,66 @@ const RatingCard = ({ rating, latestSubjectResult }) => {
                 </span>
             </div>
 
-            <div className="mt-4 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                    <div className="flex items-baseline gap-1">
-                        <span className="text-4xl sm:text-5xl font-black tracking-tight text-blue-600">
-                            {rating.overallRating}
+            <div className="mt-4 flex items-start justify-between gap-2">
+                <div>
+                    <div className="flex items-center gap-2.5 sm:gap-3">
+                        <div className="flex items-baseline gap-0.5 leading-none">
+                            <span className="text-4xl sm:text-5xl font-black tracking-tight text-blue-600">
+                                {avgScore}%
+                            </span>
+                        </div>
+                        <span
+                            className={`inline-flex items-center justify-center rounded-xl border px-3 py-1 text-sm sm:text-lg font-black shadow-2xs ${gradeMeta.badgeClass}`}
+                        >
+                            Grade {displayGrade}
                         </span>
-                        <span className="text-sm font-bold text-slate-400">/ 100</span>
                     </div>
-                    <span
-                        className={`inline-flex items-center justify-center rounded-xl border px-3 py-1 text-sm sm:text-lg font-black shadow-2xs ${gradeMeta.badgeClass}`}
-                    >
-                        Grade {rating.ratingGrade}
-                    </span>
+                    <p className="mt-1 text-[11px] font-semibold text-slate-500">
+                        සාමාන්‍ය ලකුණු · Average Marks
+                        {subjectResults.length > 0 ? ` (විභාග ${subjectResults.length})` : ''}
+                    </p>
                 </div>
             </div>
 
-            {/* Visual Grade Scale Bar (F -> S -> C -> B -> A) */}
+            {/* Visual Grade Scale Bar — Sri Lankan O/L boundaries (F:0-34, S:35-49, C:50-64, B:65-74, A:75-100) */}
             <div className="mt-4 px-0.5">
                 <div className="relative">
                     <div className="flex h-2.5 w-full overflow-hidden rounded-full">
-                        <div className="flex-1 bg-rose-400" />
-                        <div className="flex-1 bg-orange-400" />
-                        <div className="flex-1 bg-amber-400" />
-                        <div className="flex-1 bg-sky-400" />
-                        <div className="flex-1 bg-emerald-500" />
+                        <div className="w-[35%] bg-rose-400" />
+                        <div className="w-[15%] bg-orange-400" />
+                        <div className="w-[15%] bg-amber-400" />
+                        <div className="w-[10%] bg-sky-400" />
+                        <div className="w-[25%] bg-emerald-500" />
                     </div>
                     <div
                         className="absolute top-1/2 -mt-2 h-4 w-2.5 rounded-full bg-slate-900 border-2 border-white shadow-sm"
                         style={{
-                            left: `${Math.max(2, Math.min(98, Number(rating.overallRating) || 0))}%`,
+                            left: `${Math.max(2, Math.min(98, Number(avgScore) || 0))}%`,
                             transform: 'translateX(-50%)',
                         }}
                     />
                 </div>
-                <div className="mt-1.5 flex justify-between text-[11px] font-extrabold text-slate-500">
-                    <span className="w-1/5 text-center">F</span>
-                    <span className="w-1/5 text-center">S</span>
-                    <span className="w-1/5 text-center">C</span>
-                    <span className="w-1/5 text-center">B</span>
-                    <span className="w-1/5 text-center">A</span>
+                <div className="mt-1.5 flex text-[11px] font-extrabold text-slate-500">
+                    <span className="w-[35%] text-center">F</span>
+                    <span className="w-[15%] text-center">S</span>
+                    <span className="w-[15%] text-center">C</span>
+                    <span className="w-[10%] text-center">B</span>
+                    <span className="w-[25%] text-center">A</span>
                 </div>
             </div>
 
             {/* 3 Perfectly Aligned Side-by-Side Tiles (Mobile & Desktop) */}
             <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
                 <div className="rounded-xl bg-slate-50 border border-slate-200 px-2 py-3 sm:p-3.5 text-center">
-                    <p className="text-lg sm:text-2xl font-black text-slate-900 leading-none">{avgScore}%</p>
-                    <p className="mt-1.5 text-[11px] sm:text-xs font-bold text-slate-700 leading-tight">සාමාන්‍යය</p>
-                    <p className="mt-0.5 text-[10px] sm:text-[11px] font-medium text-slate-500 leading-tight">Avg Marks</p>
+                    <p className="text-lg sm:text-2xl font-black text-slate-900 leading-none">
+                        {latestPct != null ? `${latestPct}%` : '—'}
+                    </p>
+                    <p className="mt-1.5 text-[11px] sm:text-xs font-bold text-slate-700 leading-tight">
+                        අවසන් විභාගය
+                    </p>
+                    <p className="mt-0.5 text-[10px] sm:text-[11px] font-medium text-slate-500 leading-tight">
+                        Latest Exam
+                    </p>
                 </div>
 
                 <div className="rounded-xl bg-slate-50 border border-slate-200 px-2 py-3 sm:p-3.5 text-center">
@@ -189,40 +228,52 @@ const RatingCard = ({ rating, latestSubjectResult }) => {
 
                 <div
                     className={`rounded-xl border px-2 py-3 sm:p-3.5 text-center ${
-                        ratingDiff > 0
+                        scoreDiff > 0
                             ? 'bg-emerald-50/80 border-emerald-200'
-                            : ratingDiff < 0
+                            : scoreDiff < 0
                             ? 'bg-rose-50/80 border-rose-200'
                             : 'bg-slate-50 border-slate-200'
                     }`}
                 >
                     <p
                         className={`text-lg sm:text-2xl font-black leading-none ${
-                            ratingDiff > 0
+                            scoreDiff > 0
                                 ? 'text-emerald-700'
-                                : ratingDiff < 0
+                                : scoreDiff < 0
                                 ? 'text-rose-700'
                                 : 'text-slate-800'
                         }`}
                     >
-                        {ratingDiff > 0 ? `+${ratingDiff}` : ratingDiff < 0 ? `${ratingDiff}` : '0'}
+                        {scoreDiff == null
+                            ? '—'
+                            : scoreDiff > 0
+                            ? `+${scoreDiff}%`
+                            : scoreDiff < 0
+                            ? `${scoreDiff}%`
+                            : '0%'}
                     </p>
                     <p
                         className={`mt-1.5 text-[11px] sm:text-xs font-bold leading-tight ${
-                            ratingDiff > 0
+                            scoreDiff > 0
                                 ? 'text-emerald-800'
-                                : ratingDiff < 0
+                                : scoreDiff < 0
                                 ? 'text-rose-800'
                                 : 'text-slate-700'
                         }`}
                     >
-                        {ratingDiff > 0 ? 'වැඩිවී ඇත ▲' : ratingDiff < 0 ? 'අඩුවී ඇත ▼' : 'ස්ථාවරයි'}
+                        {scoreDiff == null
+                            ? 'පළමු විභාගය'
+                            : scoreDiff > 0
+                            ? 'වැඩිවී ඇත ▲'
+                            : scoreDiff < 0
+                            ? 'අඩුවී ඇත ▼'
+                            : 'ස්ථාවරයි'}
                     </p>
                     <p
                         className={`mt-0.5 text-[10px] sm:text-[11px] font-medium leading-tight whitespace-nowrap ${
-                            ratingDiff > 0
+                            scoreDiff > 0
                                 ? 'text-emerald-700/80'
-                                : ratingDiff < 0
+                                : scoreDiff < 0
                                 ? 'text-rose-700/80'
                                 : 'text-slate-500'
                         }`}
@@ -545,7 +596,7 @@ const StudentResults = () => {
                             }`}
                         >
                             {data.ratings.map((rating) => {
-                                const latestSubjectResult = sortedResults.find(
+                                const subjectResults = sortedResults.filter(
                                     (r) =>
                                         r.resultStatus === 'Completed' &&
                                         r.exam?.subject === rating.subject
@@ -554,7 +605,7 @@ const StudentResults = () => {
                                     <RatingCard
                                         key={rating._id}
                                         rating={rating}
-                                        latestSubjectResult={latestSubjectResult}
+                                        subjectResults={subjectResults}
                                     />
                                 );
                             })}
