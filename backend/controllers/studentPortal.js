@@ -9,6 +9,7 @@ const Announcement = require('../models/Announcement');
 const Fee = require('../models/Fee');
 const Material = require('../models/Material');
 const ClassSession = require('../models/ClassSession');
+const Teacher = require('../models/Teacher');
 
 const getActiveEnrollments = (studentId) => Enrollment.find({
     student: studentId,
@@ -97,7 +98,11 @@ const buildFeeSummary = (invoices) => invoices.reduce((summary, invoice) => {
 
 exports.getDashboard = asyncHandler(async (req, res) => {
     const student = req.student;
-    const period = getPeriod({}, student.academicYear);
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth() + 1;
+    const currentBillingMonth = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
+    const period = getPeriod({ year: currentYear, month: currentMonth }, currentYear);
     const enrollments = await getActiveEnrollments(student._id);
     const classIds = enrollments.map((item) => item.assignedClass?._id).filter(Boolean);
     const publishedExams = await Exam.find({
@@ -106,7 +111,7 @@ exports.getDashboard = asyncHandler(async (req, res) => {
         academicYear: student.academicYear,
     }).select('_id');
 
-    const [ratings, latestResults, attendance, announcements, feeInvoices, materials] = await Promise.all([
+    const [ratings, latestResults, attendance, announcements, feeInvoices, materials, totalMaterialsCount] = await Promise.all([
         StudentRating.find({
             student: student._id,
             academicYear: student.academicYear,
@@ -140,7 +145,15 @@ exports.getDashboard = asyncHandler(async (req, res) => {
             .populate('assignedClass', 'className')
             .sort('-createdAt')
             .limit(6),
+        Material.countDocuments({
+            assignedClass: { $in: classIds },
+        }),
     ]);
+
+    const feeSummary = buildFeeSummary(feeInvoices);
+    const currentMonthInvoices = feeInvoices.filter((inv) => inv.billingMonth === currentBillingMonth);
+    const currentMonthUnpaid = currentMonthInvoices.find((inv) => inv.status === 'Unpaid');
+    const currentMonthFee = currentMonthUnpaid || currentMonthInvoices[0] || null;
 
     res.status(200).json({
         success: true,
@@ -152,7 +165,13 @@ exports.getDashboard = asyncHandler(async (req, res) => {
             attendance,
             announcements,
             materials,
-            fees: buildFeeSummary(feeInvoices),
+            totalMaterialsCount,
+            fees: {
+                ...feeSummary,
+                currentBillingMonth,
+                currentMonthStatus: currentMonthFee ? currentMonthFee.status : 'None',
+                currentMonthAmount: currentMonthFee ? (currentMonthFee.balance || currentMonthFee.amount) : 0,
+            },
         },
     });
 });
@@ -177,16 +196,72 @@ exports.getNotifications = asyncHandler(async (req, res) => {
     });
 });
 
-exports.getProfile = asyncHandler(async (req, res) => {
-    const student = await Student.findById(req.student._id).select('-password');
+exports.getMaterials = asyncHandler(async (req, res) => {
     const enrollments = await getActiveEnrollments(req.student._id);
+    const classIds = enrollments.map((item) => item.assignedClass?._id).filter(Boolean);
+
+    const materials = await Material.find({
+        assignedClass: { $in: classIds },
+    })
+        .populate('assignedClass', 'className')
+        .sort('-createdAt');
+
+    res.status(200).json({
+        success: true,
+        count: materials.length,
+        data: materials,
+    });
+});
+
+exports.getProfile = asyncHandler(async (req, res) => {
+    const [student, enrollments, teacher] = await Promise.all([
+        Student.findById(req.student._id).select('-password'),
+        getActiveEnrollments(req.student._id),
+        Teacher.findOne().select('name phoneNumber'),
+    ]);
 
     res.status(200).json({
         success: true,
         data: {
             student,
             classes: enrollments.map((item) => item.assignedClass),
+            teacherContact: {
+                name: teacher?.name || 'Sir HG Kavinda',
+                phoneNumber: teacher?.phoneNumber || '',
+            },
         },
+    });
+});
+
+exports.updateProfilePhoto = asyncHandler(async (req, res) => {
+    const rawPhoto = typeof req.body.profilePhoto === 'string' ? req.body.profilePhoto.trim() : '';
+
+    if (rawPhoto) {
+        const isValidDataUrl = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(rawPhoto);
+        if (!isValidDataUrl) {
+            return res.status(400).json({
+                success: false,
+                error: 'Invalid image format. Please upload a JPG, PNG, or WebP photo.',
+            });
+        }
+        if (rawPhoto.length > 250000) {
+            return res.status(400).json({
+                success: false,
+                error: 'Image is too large after compression. Please try a smaller photo.',
+            });
+        }
+    }
+
+    const updated = await Student.findByIdAndUpdate(
+        req.student._id,
+        { profilePhoto: rawPhoto },
+        { new: true }
+    ).select('profilePhoto');
+
+    res.status(200).json({
+        success: true,
+        data: { profilePhoto: updated?.profilePhoto || '' },
+        message: rawPhoto ? 'Profile photo updated' : 'Profile photo removed',
     });
 });
 

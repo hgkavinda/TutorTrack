@@ -5,7 +5,9 @@ const {
     getAttendance,
     getFees,
     getNotifications,
+    getMaterials,
     getProfile,
+    updateProfilePhoto,
 } = require('../controllers/studentPortal');
 const { protectStudent } = require('../middleware/auth');
 
@@ -17,6 +19,8 @@ router.get('/results', getResults);
 router.get('/attendance', getAttendance);
 router.get('/fees', getFees);
 router.get('/notifications', getNotifications);
+router.get('/materials', getMaterials);
 router.get('/profile', getProfile);
+router.put('/profile/photo', updateProfilePhoto);
 
 module.exports = router;

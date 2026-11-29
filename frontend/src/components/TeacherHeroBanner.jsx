@@ -18,10 +18,10 @@ const TeacherHeroBanner = () => {
                 {/* Teacher Details */}
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 mb-1">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] text-blue-100">
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white/20 px-2 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] text-blue-100">
                             <span className="font-semibold">ඔබේ ගුරුතුමා</span>
                             <span className="opacity-70">·</span>
-                            <span className="font-bold uppercase tracking-wider">Your Teacher</span>
+                            <span className="font-bold uppercase tracking-wide">Your Teacher</span>
                         </span>
                     </div>
 

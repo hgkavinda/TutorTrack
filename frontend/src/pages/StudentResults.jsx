@@ -2,6 +2,30 @@ import { useEffect, useState } from 'react';
 import api from '../api/client';
 import StudentPageHeader from '../components/StudentPageHeader';
 
+const PAGE_SIZE = 5;
+
+const MONTH_OPTIONS = [
+    { value: 'all', label: 'All Months · සියලුම මාස' },
+    { value: '01', label: 'January · ජනවාරි' },
+    { value: '02', label: 'February · පෙබරවාරි' },
+    { value: '03', label: 'March · මාර්තු' },
+    { value: '04', label: 'April · අප්‍රේල්' },
+    { value: '05', label: 'May · මැයි' },
+    { value: '06', label: 'June · ජූනි' },
+    { value: '07', label: 'July · ජූලි' },
+    { value: '08', label: 'August · අගෝස්තු' },
+    { value: '09', label: 'September · සැප්තැම්බර්' },
+    { value: '10', label: 'October · ඔක්තෝබර්' },
+    { value: '11', label: 'November · නොවැම්බර්' },
+    { value: '12', label: 'December · දෙසැම්බර්' },
+];
+
+const getMonthPart = (value) => {
+    if (!value) return '';
+    const d = new Date(value);
+    return String(d.getMonth() + 1).padStart(2, '0');
+};
+
 const CATEGORIES = [
     { id: 'all', label: 'සියල්ල · All', types: null },
     { id: 'weekly', label: 'සතිපතා · Weekly', types: ['Weekly Test'] },
@@ -195,7 +219,7 @@ const RatingCard = ({ rating, latestSubjectResult }) => {
                         {ratingDiff > 0 ? 'වැඩිවී ඇත ▲' : ratingDiff < 0 ? 'අඩුවී ඇත ▼' : 'ස්ථාවරයි'}
                     </p>
                     <p
-                        className={`mt-0.5 text-[10px] sm:text-[11px] font-medium leading-tight ${
+                        className={`mt-0.5 text-[10px] sm:text-[11px] font-medium leading-tight whitespace-nowrap ${
                             ratingDiff > 0
                                 ? 'text-emerald-700/80'
                                 : ratingDiff < 0
@@ -203,7 +227,7 @@ const RatingCard = ({ rating, latestSubjectResult }) => {
                                 : 'text-slate-500'
                         }`}
                     >
-                        පසුගිය විභාගයට
+                        vs Last Exam
                     </p>
                 </div>
             </div>
@@ -211,80 +235,176 @@ const RatingCard = ({ rating, latestSubjectResult }) => {
     );
 };
 
-const ResultCard = ({ result }) => {
+const ResultRow = ({ result, isOpen, onToggle }) => {
     const typeText = EXAM_TYPE_LABELS[result.exam?.type] || result.exam?.type || 'Exam';
     const statusInfo = STATUS_LABELS[result.resultStatus] || {
         text: result.resultStatus,
         tone: 'bg-slate-100 text-slate-600 border-slate-200',
     };
+    const isCompleted = result.resultStatus === 'Completed';
+    const gradeLetter = result.performanceGrade || result.ratingGrade || '';
 
     return (
-        <article className="rounded-2xl border border-slate-200 bg-slate-50/50 p-3.5 sm:p-5 transition hover:border-blue-200 hover:bg-white">
-            <div className="flex items-start justify-between gap-2.5">
-                <div className="min-w-0">
-                    <span className="inline-flex rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
-                        {typeText}
-                    </span>
-                    <h3 className="mt-1.5 text-sm sm:text-lg font-bold leading-snug text-slate-900">
+        <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-blue-200">
+            <button
+                type="button"
+                onClick={onToggle}
+                aria-expanded={isOpen}
+                className="flex w-full items-center justify-between gap-2.5 p-3.5 sm:p-4 text-left transition hover:bg-slate-50/80"
+            >
+                <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm sm:text-base font-bold text-slate-900 leading-snug">
                         {result.exam?.name}
-                    </h3>
-                    <p className="mt-0.5 text-xs font-medium text-slate-500">
-                        {result.exam?.subject} · {dateText(result.exam?.examDate)}
+                    </p>
+                    <p className="mt-0.5 truncate text-[11px] sm:text-xs font-medium text-slate-500">
+                        {typeText.split(' · ')[0]} · {dateText(result.exam?.examDate)}
                     </p>
                 </div>
 
-                {result.resultStatus === 'Completed' ? (
-                    <div
-                        className={`flex h-9 sm:h-10 shrink-0 items-center justify-center rounded-xl border px-3 py-1 ${scoreTone(
-                            result.percentage
-                        )}`}
+                <div className="flex items-center gap-2 shrink-0">
+                    {isCompleted ? (
+                        <span
+                            className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-black ${scoreTone(
+                                result.percentage
+                            )}`}
+                        >
+                            <span>{result.percentage}%</span>
+                            {gradeLetter && <span className="opacity-80">· {gradeLetter}</span>}
+                        </span>
+                    ) : (
+                        <span className={`rounded-xl border px-2.5 py-1 text-[11px] font-bold ${statusInfo.tone}`}>
+                            {result.resultStatus}
+                        </span>
+                    )}
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.4"
+                        className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
+                            isOpen ? 'rotate-180 text-blue-600' : ''
+                        }`}
                     >
-                        <span className="text-xs sm:text-sm font-black">{result.percentage}%</span>
-                    </div>
-                ) : (
-                    <span className={`shrink-0 rounded-xl border px-2.5 py-1 text-[11px] sm:text-xs font-bold ${statusInfo.tone}`}>
-                        {statusInfo.text}
-                    </span>
-                )}
-            </div>
-
-            {result.resultStatus === 'Completed' && (
-                <div className="mt-3.5 grid grid-cols-3 gap-2 sm:gap-2.5">
-                    <div className="rounded-xl border border-blue-100 bg-blue-50/70 px-2 py-2.5 sm:p-3 text-center">
-                        <p className="text-sm sm:text-base font-black text-blue-950 leading-none">
-                            {result.marksObtained}/{result.exam?.totalMarks}
-                        </p>
-                        <p className="mt-1.5 text-[11px] font-bold text-blue-700 leading-tight">ලකුණු</p>
-                        <p className="text-[10px] font-medium text-blue-600/80 leading-tight">Marks</p>
-                    </div>
-                    <div className="rounded-xl bg-white border border-slate-200 px-2 py-2.5 sm:p-3 text-center">
-                        <p className="text-sm sm:text-base font-black text-slate-900 leading-none">
-                            {result.performanceGrade || result.ratingGrade || '—'}
-                        </p>
-                        <p className="mt-1.5 text-[11px] font-bold text-slate-700 leading-tight">සාමාර්ථය</p>
-                        <p className="text-[10px] font-medium text-slate-400 leading-tight">Grade</p>
-                    </div>
-                    <div className="rounded-xl bg-white border border-slate-200 px-2 py-2.5 sm:p-3 text-center">
-                        <p className="text-sm sm:text-base font-black text-slate-900 leading-none">
-                            {result.gradeRank && result.cohortSize
-                                ? `${result.gradeRank}/${result.cohortSize}`
-                                : '—'}
-                        </p>
-                        <p className="mt-1.5 text-[11px] font-bold text-slate-700 leading-tight">ස්ථානය</p>
-                        <p className="text-[10px] font-medium text-slate-400 leading-tight">Rank</p>
-                    </div>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
+                    </svg>
                 </div>
-            )}
+            </button>
 
-            {result.remarks && (
-                <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50/50 p-3">
-                    <p className="text-xs font-bold text-blue-800">👨‍🏫 ගුරුතුමාගේ සටහන (Teacher&apos;s Note):</p>
-                    <p className="mt-0.5 text-xs sm:text-sm font-medium text-slate-800 leading-relaxed">
-                        {result.remarks}
-                    </p>
+            {isOpen && (
+                <div className="border-t border-slate-100 bg-slate-50/60 px-3.5 pb-4 pt-3 sm:px-4 space-y-3 animate-fade-in">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500">
+                        <span className="inline-flex rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-blue-700">
+                            {typeText}
+                        </span>
+                        <span>{result.exam?.subject}</span>
+                    </div>
+
+                    {isCompleted ? (
+                        <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+                            <div className="rounded-xl border border-blue-100 bg-blue-50/70 px-2 py-2.5 sm:p-3 text-center">
+                                <p className="text-sm sm:text-base font-black text-blue-950 leading-none">
+                                    {result.marksObtained}/{result.exam?.totalMarks}
+                                </p>
+                                <p className="mt-1.5 text-[11px] font-bold text-blue-700 leading-tight">ලකුණු</p>
+                                <p className="text-[10px] font-medium text-blue-600/80 leading-tight">Marks</p>
+                            </div>
+                            <div className="rounded-xl bg-white border border-slate-200 px-2 py-2.5 sm:p-3 text-center">
+                                <p className="text-sm sm:text-base font-black text-slate-900 leading-none">
+                                    {gradeLetter || '—'}
+                                </p>
+                                <p className="mt-1.5 text-[11px] font-bold text-slate-700 leading-tight">සාමාර්ථය</p>
+                                <p className="text-[10px] font-medium text-slate-400 leading-tight">Grade</p>
+                            </div>
+                            <div className="rounded-xl bg-white border border-slate-200 px-2 py-2.5 sm:p-3 text-center">
+                                <p className="text-sm sm:text-base font-black text-slate-900 leading-none">
+                                    {result.gradeRank && result.cohortSize
+                                        ? `${result.gradeRank}/${result.cohortSize}`
+                                        : '—'}
+                                </p>
+                                <p className="mt-1.5 text-[11px] font-bold text-slate-700 leading-tight">ස්ථානය</p>
+                                <p className="text-[10px] font-medium text-slate-400 leading-tight">Rank</p>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className={`rounded-xl border p-3 text-xs font-semibold ${statusInfo.tone}`}>
+                            {statusInfo.text}
+                        </div>
+                    )}
+
+                    {result.remarks && (
+                        <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-3">
+                            <p className="text-xs font-bold text-blue-800">
+                                👨‍🏫 ගුරුතුමාගේ සටහන (Teacher&apos;s Note):
+                            </p>
+                            <p className="mt-0.5 text-xs sm:text-sm font-medium text-slate-800 leading-relaxed">
+                                {result.remarks}
+                            </p>
+                        </div>
+                    )}
                 </div>
             )}
         </article>
+    );
+};
+
+const barFillTone = (percentage) => {
+    if (percentage >= 75) return 'bg-emerald-500';
+    if (percentage >= 50) return 'bg-blue-500';
+    if (percentage >= 35) return 'bg-amber-400';
+    return 'bg-rose-500';
+};
+
+const ProgressTrendChart = ({ completedResults }) => {
+    // Show chronological trend (oldest -> newest) for up to 8 most recent completed exams
+    const points = completedResults
+        .slice(0, 8)
+        .reverse();
+
+    if (points.length < 2) return null;
+
+    return (
+        <section className="app-card p-4 sm:p-6 border border-slate-200 bg-white">
+            <div className="border-b border-slate-100 pb-3 mb-4">
+                <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
+                    ලකුණු ප්‍රගති ප්‍රස්ථාරය
+                </h2>
+                <p className="text-xs font-semibold text-blue-700">
+                    Exam Score Progress Trend
+                </p>
+            </div>
+
+            <div className="flex items-end justify-between gap-2 sm:gap-3 pt-2 h-40">
+                {points.map((item) => {
+                    const pct = Math.max(4, Math.min(100, Number(item.percentage || 0)));
+                    const shortDate = item.exam?.examDate
+                        ? new Date(item.exam.examDate).toLocaleDateString('en-US', {
+                              month: 'short',
+                              day: 'numeric',
+                          })
+                        : '';
+                    return (
+                        <div
+                            key={item._id}
+                            className="flex flex-1 min-w-0 flex-col items-center justify-end h-full"
+                            title={`${item.exam?.name}: ${item.percentage}%`}
+                        >
+                            <span className="mb-1 text-[11px] font-black text-slate-800">
+                                {item.percentage}%
+                            </span>
+                            <div className="flex w-full max-w-[44px] flex-1 items-end rounded-t-xl bg-slate-100/90 p-1">
+                                <div
+                                    className={`w-full rounded-lg transition-all ${barFillTone(item.percentage)}`}
+                                    style={{ height: `${pct}%` }}
+                                />
+                            </div>
+                            <span className="mt-1.5 w-full truncate text-center text-[10px] font-semibold text-slate-500">
+                                {shortDate || item.exam?.name}
+                            </span>
+                        </div>
+                    );
+                })}
+            </div>
+        </section>
     );
 };
 
@@ -293,15 +413,28 @@ const StudentResults = () => {
     const yearOptions = [currentYear, currentYear - 1, currentYear - 2];
 
     const [year, setYear] = useState(currentYear);
+    const [selectedMonth, setSelectedMonth] = useState('all');
     const [data, setData] = useState(null);
     const [activeCategoryId, setActiveCategoryId] = useState('all');
+    const [expandedId, setExpandedId] = useState(null);
+    const [page, setPage] = useState(1);
     const [error, setError] = useState('');
 
     useEffect(() => {
         api.get(`/student-portal/results?year=${year}`)
             .then((response) => {
+                const payload = response.data.data;
                 setError('');
-                setData(response.data.data);
+                setData(payload);
+                setSelectedMonth('all');
+                setActiveCategoryId('all');
+                setPage(1);
+
+                // Auto-expand only the single newest exam so parents immediately see latest marks without clutter
+                const newest = [...(payload?.results || [])].sort(
+                    (a, b) => new Date(b.exam?.examDate) - new Date(a.exam?.examDate)
+                )[0];
+                setExpandedId(newest?._id || null);
             })
             .catch((requestError) =>
                 setError(requestError.response?.data?.error || 'Failed to load results')
@@ -312,39 +445,82 @@ const StudentResults = () => {
         (a, b) => new Date(b.exam?.examDate) - new Date(a.exam?.examDate)
     );
 
-    const selectedCategory =
-        CATEGORIES.find((cat) => cat.id === activeCategoryId) || CATEGORIES[0];
+    const monthFilteredResults =
+        selectedMonth === 'all'
+            ? sortedResults
+            : sortedResults.filter((r) => getMonthPart(r.exam?.examDate) === selectedMonth);
 
-    const visibleResults = selectedCategory.types
-        ? sortedResults.filter((r) => selectedCategory.types.includes(r.exam?.type))
-        : sortedResults;
+    const completedResults = monthFilteredResults.filter((r) => r.resultStatus === 'Completed');
 
     const categoryCount = (category) =>
         category.types
-            ? sortedResults.filter((r) => category.types.includes(r.exam?.type)).length
-            : sortedResults.length;
+            ? monthFilteredResults.filter((r) => category.types.includes(r.exam?.type)).length
+            : monthFilteredResults.length;
+
+    // Show only categories that actually have results
+    const nonEmptySubCategories = CATEGORIES.filter(
+        (cat) => cat.id !== 'all' && categoryCount(cat) > 0
+    );
+    const showCategoryTabs = nonEmptySubCategories.length > 1;
+    const visibleCategories = showCategoryTabs ? [CATEGORIES[0], ...nonEmptySubCategories] : [];
+
+    const selectedCategory =
+        CATEGORIES.find((cat) => cat.id === activeCategoryId) || CATEGORIES[0];
+
+    const filteredResults = selectedCategory.types
+        ? monthFilteredResults.filter((r) => selectedCategory.types.includes(r.exam?.type))
+        : monthFilteredResults;
+
+    const totalPages = Math.max(1, Math.ceil(filteredResults.length / PAGE_SIZE));
+    const safePage = Math.min(page, totalPages);
+    const visibleResults = filteredResults.slice(
+        (safePage - 1) * PAGE_SIZE,
+        safePage * PAGE_SIZE
+    );
 
     return (
-        <div className="animate-fade-in space-y-6">
+        <div className="animate-fade-in space-y-5 sm:space-y-6">
             <StudentPageHeader
                 eyebrow="Examination Results"
                 title="මගේ ප්‍රතිඵල"
                 description="ඔබගේ සියලුම විභාග ලකුණු, පන්තියේ ස්ථානය සහ ප්‍රගති වාර්තාව."
             >
-                <div className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-1.5 shadow-xs">
-                    <span className="text-xs font-bold text-slate-500">වර්ෂය · Year:</span>
-                    <select
-                        aria-label="Select academic year"
-                        value={year}
-                        onChange={(e) => setYear(Number(e.target.value))}
-                        className="border-none bg-transparent py-0.5 pr-1 text-sm font-extrabold text-slate-900 outline-none focus:ring-0 cursor-pointer"
-                    >
-                        {yearOptions.map((y) => (
-                            <option key={y} value={y}>
-                                {y}
-                            </option>
-                        ))}
-                    </select>
+                <div className="grid w-full grid-cols-[106px_1fr] gap-2 sm:flex sm:w-auto sm:items-center">
+                    <div className="flex items-center justify-between gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-2 sm:px-3 sm:py-1.5 shadow-xs">
+                        <span className="text-[11px] sm:text-xs font-semibold text-slate-500">Year:</span>
+                        <select
+                            aria-label="Select academic year"
+                            value={year}
+                            onChange={(e) => setYear(Number(e.target.value))}
+                            className="border-none bg-transparent py-0 pr-0.5 text-xs sm:text-sm font-extrabold text-slate-900 outline-none focus:ring-0 cursor-pointer"
+                        >
+                            {yearOptions.map((y) => (
+                                <option key={y} value={y}>
+                                    {y}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div className="flex min-w-0 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-2.5 py-2 sm:px-3 sm:py-1.5 shadow-xs">
+                        <span className="shrink-0 text-[11px] sm:text-xs font-semibold text-slate-500">Month:</span>
+                        <select
+                            aria-label="Select month"
+                            value={selectedMonth}
+                            onChange={(e) => {
+                                setSelectedMonth(e.target.value);
+                                setActiveCategoryId('all');
+                                setPage(1);
+                            }}
+                            className="w-full min-w-0 truncate border-none bg-transparent py-0 pr-1 text-xs sm:text-sm font-bold text-slate-900 outline-none focus:ring-0 cursor-pointer"
+                        >
+                            {MONTH_OPTIONS.map((m) => (
+                                <option key={m.value} value={m.value}>
+                                    {m.label}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
                 </div>
             </StudentPageHeader>
 
@@ -385,63 +561,113 @@ const StudentResults = () => {
                         </section>
                     )}
 
+                    {/* Visual Score Progress Chart (appears automatically when 2+ exams are published) */}
+                    <ProgressTrendChart completedResults={completedResults} />
+
                     {/* Unified All Exam Results Section */}
                     <section className="app-card p-4 sm:p-6 space-y-4 border border-slate-200 bg-white">
-                        <div className="border-b border-slate-100 pb-3">
-                            <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
-                                විභාග ලකුණු වාර්තාව
-                            </h2>
-                            <p className="text-xs font-semibold text-blue-700">
-                                Examination Marks & Class Rankings
-                            </p>
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div>
+                                <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
+                                    විභාග ලකුණු වාර්තාව
+                                </h2>
+                                <p className="text-xs font-semibold text-blue-700">
+                                    Examination Marks & Class Rankings
+                                </p>
+                            </div>
+                            {totalPages > 1 && (
+                                <span className="text-xs font-semibold text-slate-500">
+                                    Page {safePage} of {totalPages}
+                                </span>
+                            )}
                         </div>
 
-                        {/* Category Filter Tabs */}
-                        <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-                            {CATEGORIES.map((category) => {
-                                const active = category.id === activeCategoryId;
-                                const count = categoryCount(category);
-                                return (
-                                    <button
-                                        key={category.id}
-                                        type="button"
-                                        onClick={() => setActiveCategoryId(category.id)}
-                                        className={`flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-bold transition ${
-                                            active
-                                                ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-xs'
-                                                : 'border-slate-200 bg-slate-50/80 text-slate-600 hover:bg-slate-100'
-                                        }`}
-                                    >
-                                        <span>{category.label}</span>
-                                        <span
-                                            className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold ${
+                        {/* Smart Category Filter Tabs (only shown when 2+ exam categories exist) */}
+                        {showCategoryTabs && (
+                            <div className="flex flex-wrap gap-2 print-hidden">
+                                {visibleCategories.map((category) => {
+                                    const active = category.id === activeCategoryId;
+                                    const count = categoryCount(category);
+                                    return (
+                                        <button
+                                            key={category.id}
+                                            type="button"
+                                            onClick={() => {
+                                                setActiveCategoryId(category.id);
+                                                setPage(1);
+                                            }}
+                                            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
                                                 active
-                                                    ? 'bg-blue-600 text-white'
-                                                    : 'bg-slate-200 text-slate-700'
+                                                    ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-xs'
+                                                    : 'border-slate-200 bg-slate-50/80 text-slate-600 hover:bg-slate-100'
                                             }`}
                                         >
-                                            {count}
-                                        </span>
-                                    </button>
-                                );
-                            })}
-                        </div>
+                                            <span>{category.label}</span>
+                                            <span
+                                                className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold ${
+                                                    active
+                                                        ? 'bg-blue-600 text-white'
+                                                        : 'bg-slate-200 text-slate-700'
+                                                }`}
+                                            >
+                                                {count}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
 
                         {visibleResults.length > 0 ? (
-                            <div className="grid gap-4 md:grid-cols-2">
-                                {visibleResults.map((result) => (
-                                    <ResultCard key={result._id} result={result} />
-                                ))}
-                            </div>
+                            <>
+                                <div className="space-y-2.5">
+                                    {visibleResults.map((result) => (
+                                        <ResultRow
+                                            key={result._id}
+                                            result={result}
+                                            isOpen={expandedId === result._id}
+                                            onToggle={() =>
+                                                setExpandedId((prev) =>
+                                                    prev === result._id ? null : result._id
+                                                )
+                                            }
+                                        />
+                                    ))}
+                                </div>
+
+                                {totalPages > 1 && (
+                                    <div className="flex items-center justify-between pt-2 print-hidden">
+                                        <button
+                                            type="button"
+                                            disabled={safePage <= 1}
+                                            onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                            className="rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                                        >
+                                            ← Previous
+                                        </button>
+                                        <span className="text-xs font-semibold text-slate-500">
+                                            {(safePage - 1) * PAGE_SIZE + 1}–
+                                            {Math.min(safePage * PAGE_SIZE, filteredResults.length)} /{' '}
+                                            {filteredResults.length}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            disabled={safePage >= totalPages}
+                                            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                            className="rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                                        >
+                                            Next →
+                                        </button>
+                                    </div>
+                                )}
+                            </>
                         ) : (
                             <div className="py-9 text-center flex flex-col items-center justify-center">
                                 <div className="h-12 w-12 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 text-xl font-bold mb-2.5">
                                     📝
                                 </div>
-                                <p className="text-sm sm:text-base font-extrabold text-slate-900">
-                                    {activeCategoryId === 'all'
-                                        ? `${year} වර්ෂය සඳහා තවම විභාග ප්‍රතිඵල නිකුත් කර නැත`
-                                        : 'මෙම කාණ්ඩයේ විභාග ප්‍රතිඵල තවම නිකුත් කර නැත'}
+                                <p className="text-sm sm:text-base font-bold text-slate-900">
+                                    {`${year} වර්ෂය සඳහා තවම විභාග ප්‍රතිඵල නිකුත් කර නැත`}
                                 </p>
                                 <p className="mt-1 text-xs sm:text-sm font-medium text-slate-500 max-w-sm">
                                     ගුරුතුමා විසින් විභාග ලකුණු ප්‍රසිද්ධ කළ පසු ඔබගේ ප්‍රතිඵල සහ පන්තියේ ස්ථානය මෙහි දිස්වේ.

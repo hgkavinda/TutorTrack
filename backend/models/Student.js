@@ -78,6 +78,10 @@ const StudentSchema = new mongoose.Schema(
             enum: ['active', 'disabled'],
             default: 'active',
         },
+        profilePhoto: {
+            type: String,
+            default: '',
+        },
     },
     {
         timestamps: true,

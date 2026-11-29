@@ -102,25 +102,35 @@ const NotificationBell = () => {
             {isOpen && (
                 <div className="fixed inset-x-3 top-[72px] z-50 max-h-[82vh] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 sm:max-h-[520px] animate-fade-in flex flex-col">
                     {/* Header */}
-                    <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3">
-                        <div className="flex items-center gap-2">
-                            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
-                                <Icon name="bell" size={15} />
+                    <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-4 py-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
+                                <Icon name="bell" size={16} />
                             </span>
-                            <div>
-                                <h3 className="text-sm font-extrabold text-slate-900 leading-none">පන්ති නිවේදන</h3>
-                                <p className="text-[10px] font-semibold text-slate-500 mt-0.5">Teacher Announcements</p>
+                            <div className="min-w-0">
+                                <h3 className="text-sm font-bold text-slate-900 leading-tight">පන්ති නිවේදන</h3>
+                                <p className="text-[11px] font-medium text-slate-500">Teacher Announcements</p>
                             </div>
                         </div>
-                        {unreadCount > 0 && (
+                        <div className="flex items-center gap-2 shrink-0">
+                            {unreadCount > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={handleMarkAllRead}
+                                    className="rounded-lg bg-blue-50 px-2 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-100 transition"
+                                >
+                                    Mark all read
+                                </button>
+                            )}
                             <button
                                 type="button"
-                                onClick={handleMarkAllRead}
-                                className="text-[11px] font-bold text-blue-600 hover:text-blue-800 transition"
+                                onClick={() => setIsOpen(false)}
+                                aria-label="Close announcements"
+                                className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 transition font-bold text-xs"
                             >
-                                සියල්ල කියවූ ලෙස ලකුණු කරන්න
+                                ✕
                             </button>
-                        )}
+                        </div>
                     </div>
 
                     {/* Notification List */}
@@ -148,28 +158,28 @@ const NotificationBell = () => {
                                             isUnread ? 'bg-blue-50/40' : 'bg-white'
                                         }`}
                                     >
-                                        <div className="flex items-start justify-between gap-2">
-                                            <div className="flex items-center gap-2">
+                                        <div className="flex items-start justify-between gap-3">
+                                            <h4 className={`text-sm leading-snug ${isUnread ? 'font-bold text-slate-900' : 'font-semibold text-slate-800'}`}>
+                                                {ann.title}
+                                            </h4>
+                                            <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
                                                 {isUnread && (
-                                                    <span className="h-2 w-2 rounded-full bg-blue-600 shrink-0 mt-0.5" />
+                                                    <span className="h-2 w-2 rounded-full bg-blue-600" />
                                                 )}
-                                                <h4 className={`text-sm tracking-tight leading-snug ${isUnread ? 'font-black text-slate-900' : 'font-bold text-slate-800'}`}>
-                                                    {ann.title}
-                                                </h4>
+                                                <span className="text-[10px] font-mono font-bold text-slate-400">
+                                                    {new Date(ann.createdAt).toLocaleDateString('en-US', {
+                                                        month: 'short',
+                                                        day: 'numeric'
+                                                    })}
+                                                </span>
                                             </div>
-                                            <span className="shrink-0 text-[10px] font-mono font-bold text-slate-400">
-                                                {new Date(ann.createdAt).toLocaleDateString('en-US', {
-                                                    month: 'short',
-                                                    day: 'numeric'
-                                                })}
-                                            </span>
                                         </div>
 
-                                        <p className="mt-1.5 text-xs text-slate-600 font-medium leading-relaxed pl-4">
+                                        <p className="mt-1.5 text-xs text-slate-600 font-medium leading-relaxed">
                                             {ann.message}
                                         </p>
 
-                                        <div className="mt-2.5 flex items-center gap-2 pl-4">
+                                        <div className="mt-2.5 flex items-center gap-2">
                                             <span className="inline-block rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
                                                 {ann.targetClass?.className || 'සියලුම පන්ති (All Classes)'}
                                             </span>

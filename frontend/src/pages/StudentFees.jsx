@@ -31,56 +31,10 @@ const getConcessionLabel = (type) => {
     return '';
 };
 
-const getDueDetails = (invoice) => {
-    const progress = invoice.paymentProgress || {};
-    if (progress.rule === 'AfterSessions') {
-        if (progress.sessionsRemaining > 0) {
-            return {
-                si: `තව පන්ති දින ${progress.sessionsRemaining}කින් මෙම මාසයේ ගාස්තු ගෙවිය යුතු වේ.`,
-                en: `Fee becomes due after ${progress.sessionsRemaining} more class${
-                    progress.sessionsRemaining === 1 ? '' : 'es'
-                }`,
-            };
-        }
-        return {
-            si: 'මෙම මාසයේ පන්ති ගාස්තුව දැන් ගෙවිය යුතුයි.',
-            en: 'Monthly class fee is now due for payment',
-        };
-    }
-
-    if (!invoice.dueDate) {
-        return {
-            si: 'මෙම මාසයේ පන්ති ගාස්තුව ගෙවීමට ඇත.',
-            en: 'Monthly class fee pending',
-        };
-    }
-
-    const due = new Date(invoice.dueDate);
-    const today = new Date();
-    due.setHours(0, 0, 0, 0);
-    today.setHours(0, 0, 0, 0);
-    const days = Math.ceil((due - today) / 86400000);
-
-    if (days > 0) {
-        return {
-            si: `තව දින ${days}කින් ගාස්තු ගෙවිය යුතුයි (${dateText(due)}).`,
-            en: `Due in ${days} day${days === 1 ? '' : 's'}`,
-        };
-    }
-    if (days === 0) {
-        return {
-            si: 'අද දින පන්ති ගාස්තුව ගෙවිය යුතුයි.',
-            en: 'Payment is due today',
-        };
-    }
-    return {
-        si: `ගෙවිය යුතු දිනය ඉක්මවා දින ${Math.abs(days)}ක් ගතවී ඇත.`,
-        en: `Overdue by ${Math.abs(days)} day${Math.abs(days) === 1 ? '' : 's'}`,
-    };
-};
-
 const StudentFees = () => {
-    const currentYear = new Date().getFullYear();
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentBillingMonth = `${currentYear}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const yearOptions = [currentYear, currentYear - 1, currentYear - 2];
 
     const [year, setYear] = useState(currentYear);
@@ -106,32 +60,25 @@ const StudentFees = () => {
     }, [year]);
 
     const invoices = data?.invoices || [];
-    const summary = data?.summary || {
-        total: 0,
-        paid: 0,
-        outstanding: 0,
-        counts: { Paid: 0, Unpaid: 0, Waived: 0 },
-    };
 
-    const due = invoices.filter((invoice) => invoice.status === 'Unpaid');
+    // Never show future months (not started yet) as unpaid bills
+    const activeUnpaid = invoices.filter(
+        (invoice) => invoice.status === 'Unpaid' && invoice.billingMonth <= currentBillingMonth
+    );
     const history = invoices.filter(
         (invoice) => invoice.status === 'Paid' || invoice.status === 'Waived'
     );
-
-    const settledMonthsCount =
-        Number(summary.counts?.Paid || 0) + Number(summary.counts?.Waived || 0);
-    const hasDue = Number(summary.outstanding || 0) > 0 || due.length > 0;
 
     const totalPages = Math.max(1, Math.ceil(history.length / PAGE_SIZE));
     const safePage = Math.min(page, totalPages);
     const visibleHistory = history.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
     return (
-        <div className="animate-fade-in space-y-6">
+        <div className="animate-fade-in space-y-5 sm:space-y-6">
             <StudentPageHeader
                 eyebrow="Fees & Payments"
                 title="පන්ති ගාස්තු"
-                description="මාසික පන්ති ගාස්තු සහ පසුගිය ගෙවීම් ඉතිහාසය."
+                description="මාසික පන්ති ගාස්තු තත්ත්වය සහ ගෙවීම් ඉතිහාසය."
             >
                 <div className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-1.5 shadow-xs">
                     <span className="text-xs font-semibold text-slate-500">වර්ෂය · Year:</span>
@@ -166,114 +113,21 @@ const StudentFees = () => {
 
             {data && (
                 <>
-                    {/* ── 1. Compact 3-Column Summary Card (Mobile & Desktop Aligned) ── */}
-                    <section className="app-card p-4 sm:p-6 border border-slate-200 bg-white space-y-4">
-                        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                            <div>
-                                <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
-                                    ගාස්තු සාරාංශය · {year}
-                                </h2>
-                                <p className="text-xs font-semibold text-blue-700">
-                                    Annual Fee Summary
-                                </p>
-                            </div>
-                            <span
-                                className={`shrink-0 rounded-full border px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-semibold ${
-                                    hasDue
-                                        ? 'border-amber-200 bg-amber-50 text-amber-800'
-                                        : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                }`}
-                            >
-                                {hasDue ? 'ගෙවීමට ඇත · Pending' : '✓ සියල්ල ගෙවා ඇත'}
-                            </span>
-                        </div>
-
-                        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                            <div
-                                className={`rounded-xl border px-2 py-3 sm:p-4 text-center ${
-                                    hasDue
-                                        ? 'bg-rose-50/80 border-rose-200'
-                                        : 'bg-emerald-50/80 border-emerald-200'
-                                }`}
-                            >
-                                <p
-                                    className={`text-base sm:text-2xl font-black leading-none whitespace-nowrap ${
-                                        hasDue ? 'text-rose-700' : 'text-emerald-700'
-                                    }`}
-                                >
-                                    {money(summary.outstanding)}
-                                </p>
-                                <p
-                                    className={`mt-1.5 text-[11px] sm:text-xs font-bold leading-tight ${
-                                        hasDue ? 'text-rose-800' : 'text-emerald-800'
-                                    }`}
-                                >
-                                    ගෙවීමට ඇති
-                                </p>
-                                <p
-                                    className={`mt-0.5 text-[10px] sm:text-[11px] font-medium leading-tight ${
-                                        hasDue ? 'text-rose-700/80' : 'text-emerald-700/80'
-                                    }`}
-                                >
-                                    Due Amount
-                                </p>
-                            </div>
-
-                            <div className="rounded-xl bg-slate-50 border border-slate-200 px-2 py-3 sm:p-4 text-center">
-                                <p className="text-base sm:text-2xl font-black text-slate-900 leading-none whitespace-nowrap">
-                                    {money(summary.paid)}
-                                </p>
-                                <p className="mt-1.5 text-[11px] sm:text-xs font-bold text-slate-700 leading-tight">
-                                    ගෙවූ මුදල
-                                </p>
-                                <p className="mt-0.5 text-[10px] sm:text-[11px] font-medium text-slate-500 leading-tight">
-                                    Total Paid
-                                </p>
-                            </div>
-
-                            <div className="rounded-xl bg-slate-50 border border-slate-200 px-2 py-3 sm:p-4 text-center">
-                                <p className="text-base sm:text-2xl font-black text-slate-900 leading-none">
-                                    {settledMonthsCount}
-                                </p>
-                                <p className="mt-1.5 text-[11px] sm:text-xs font-bold text-slate-700 leading-tight">
-                                    ගෙවූ මාස
-                                </p>
-                                <p className="mt-0.5 text-[10px] sm:text-[11px] font-medium text-slate-500 leading-tight">
-                                    Settled Months
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Clean single-line confirmation when there are no pending fees (zero duplicate big empty card) */}
-                        {due.length === 0 && (
-                            <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-emerald-800">
-                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-black text-emerald-700">
-                                    ✓
-                                </span>
-                                <p className="text-xs sm:text-sm font-semibold leading-snug">
-                                    දැනට ගෙවීමට හිඟ පන්ති ගාස්තු කිසිවක් නොමැත (No pending fees).
-                                </p>
-                            </div>
-                        )}
-                    </section>
-
-                    {/* ── 2. Pending / Due Invoices Card (Shown whenever student has Unpaid fees) ── */}
-                    {due.length > 0 && (
-                        <section className="app-card p-4 sm:p-6 space-y-4 border border-slate-200 bg-white">
+                    {/* ── 1. Polite Monthly Fee Status (Current / Active months only — zero future bills) ── */}
+                    {activeUnpaid.length > 0 ? (
+                        <section className="app-card p-4 sm:p-6 space-y-3.5 border border-slate-200 bg-white">
                             <div className="border-b border-slate-100 pb-3">
                                 <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
-                                    ගෙවීමට ඇති පන්ති ගාස්තු
+                                    මාසික පන්ති ගාස්තු තත්ත්වය
                                 </h2>
                                 <p className="text-xs font-semibold text-blue-700">
-                                    Pending & Upcoming Payments
+                                    Monthly Fee Status
                                 </p>
                             </div>
 
-                            <div className="space-y-3.5">
-                                {due.map((invoice) => {
+                            <div className="space-y-3">
+                                {activeUnpaid.map((invoice) => {
                                     const progress = invoice.paymentProgress || {};
-                                    const reached = progress.sessionsRemaining === 0;
-                                    const dueInfo = getDueDetails(invoice);
                                     const completed = Math.min(
                                         progress.completedSessions || 0,
                                         progress.targetSessions || 4
@@ -283,102 +137,81 @@ const StudentFees = () => {
                                     return (
                                         <div
                                             key={invoice._id}
-                                            className={`rounded-2xl border p-4 sm:p-5 transition ${
-                                                reached
-                                                    ? 'border-rose-200 bg-rose-50/40'
-                                                    : 'border-slate-200 bg-slate-50/60'
-                                            }`}
+                                            className="rounded-2xl border border-amber-200/90 bg-amber-50/40 p-4 transition"
                                         >
                                             <div className="flex items-start justify-between gap-3">
                                                 <div className="min-w-0">
-                                                    <span
-                                                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-                                                            reached
-                                                                ? 'border-rose-200 bg-rose-100 text-rose-800'
-                                                                : 'border-blue-200 bg-blue-50 text-blue-700'
-                                                        }`}
-                                                    >
-                                                        {reached
-                                                            ? 'ගෙවිය යුතුයි · Payment Due'
-                                                            : 'ඉදිරි ගෙවීම · Upcoming'}
-                                                    </span>
-                                                    <h3 className="mt-2 text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                                                    <h3 className="text-base font-bold text-slate-900 leading-snug">
                                                         {monthName(invoice.billingMonth)}
                                                     </h3>
-                                                    <p className="mt-0.5 text-xs font-medium text-slate-600">
+                                                    <p className="mt-0.5 text-xs font-medium text-slate-600 truncate">
                                                         {invoice.assignedClass?.className || 'Mathematics'}
                                                         {invoice.assignedClass?.location
                                                             ? ` · ${invoice.assignedClass.location}`
                                                             : ''}
                                                     </p>
                                                 </div>
-                                                <p
-                                                    className={`shrink-0 text-xl sm:text-2xl font-black whitespace-nowrap ${
-                                                        reached ? 'text-rose-600' : 'text-slate-900'
-                                                    }`}
-                                                >
-                                                    {money(invoice.balance || invoice.amount)}
-                                                </p>
+                                                <div className="shrink-0 text-right">
+                                                    <p className="text-lg sm:text-xl font-black text-slate-900 whitespace-nowrap leading-none">
+                                                        {money(invoice.balance || invoice.amount)}
+                                                    </p>
+                                                    <span className="mt-1.5 inline-flex rounded-full border border-amber-200 bg-amber-100/90 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-amber-900 whitespace-nowrap">
+                                                        තවම ගෙවා නැත
+                                                    </span>
+                                                </div>
                                             </div>
 
-                                            {progress.rule === 'AfterSessions' && (
-                                                <div className="mt-3.5">
-                                                    <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-700">
+                                            {progress.rule === 'AfterSessions' && completed > 0 && (
+                                                <div className="mt-3 pt-2.5 border-t border-amber-200/60">
+                                                    <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-600">
                                                         <span>පැවැත්වූ පන්ති දින · Classes held</span>
-                                                        <span className="font-bold">
+                                                        <span className="font-bold text-slate-800">
                                                             {completed} / {target}
                                                         </span>
                                                     </div>
-                                                    <div className="h-2.5 overflow-hidden rounded-full bg-slate-200">
+                                                    <div className="h-2 overflow-hidden rounded-full bg-amber-200/60">
                                                         <div
-                                                            className={`h-full rounded-full transition-all ${
-                                                                reached ? 'bg-rose-500' : 'bg-blue-600'
-                                                            }`}
+                                                            className="h-full rounded-full bg-amber-500 transition-all"
                                                             style={{
-                                                                width: `${Math.min(
-                                                                    100,
-                                                                    (completed / target) * 100
-                                                                )}%`,
+                                                                width: `${Math.min(100, (completed / target) * 100)}%`,
                                                             }}
                                                         />
                                                     </div>
                                                 </div>
                                             )}
 
-                                            <div
-                                                className={`mt-3.5 rounded-xl border p-3 ${
-                                                    reached
-                                                        ? 'border-rose-200 bg-rose-50 text-rose-900'
-                                                        : 'border-blue-200 bg-blue-50/80 text-blue-900'
-                                                }`}
-                                            >
-                                                <p className="text-xs sm:text-sm font-bold leading-snug">
-                                                    {dueInfo.si}
-                                                </p>
-                                                <p className="mt-0.5 text-[11px] font-medium opacity-80">
-                                                    {dueInfo.en}
-                                                    {progress.nextClassDate && progress.sessionsRemaining > 0
-                                                        ? ` · Next class: ${dateText(progress.nextClassDate)}`
-                                                        : ''}
-                                                </p>
-                                            </div>
-
                                             {invoice.concessionType && invoice.concessionType !== 'Full' && (
                                                 <p className="mt-2.5 text-xs font-semibold text-blue-700">
-                                                    🎟️ {getConcessionLabel(invoice.concessionType)}
-                                                    {invoice.concessionReason
-                                                        ? ` · ${invoice.concessionReason}`
-                                                        : ''}
+                                                    {getConcessionLabel(invoice.concessionType)}
+                                                    {invoice.concessionReason ? ` · ${invoice.concessionReason}` : ''}
                                                 </p>
                                             )}
+
+                                            <p className="mt-2.5 text-[11px] font-medium text-slate-500">
+                                                පන්තියේදී ගාස්තු ගෙවූ පසු මෙහි &ldquo;Paid&rdquo; ලෙස යාවත්කාලීන වේ.
+                                            </p>
                                         </div>
                                     );
                                 })}
                             </div>
                         </section>
+                    ) : (
+                        <section className="app-card flex items-center gap-3 border border-emerald-200 bg-emerald-50/70 p-4 sm:p-5 text-emerald-900">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-lg font-black text-emerald-700">
+                                ✓
+                            </span>
+                            <div className="min-w-0">
+                                <h2 className="text-sm sm:text-base font-bold leading-snug text-emerald-950">
+                                    මේ මාසයේ පන්ති ගාස්තු ගෙවා ඇත
+                                </h2>
+                                <p className="mt-0.5 text-xs font-medium text-emerald-800/80">
+                                    {monthName(currentBillingMonth)} · Class fee settled
+                                </p>
+                            </div>
+                        </section>
                     )}
 
-                    {/* ── 3. Settled Payment History ── */}
+                    {/* ── 2. Settled Payment History ── */}
                     <section className="app-card p-4 sm:p-6 space-y-3.5 sm:space-y-4 border border-slate-200 bg-white">
                         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                             <div>

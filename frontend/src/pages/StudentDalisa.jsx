@@ -1,8 +1,6 @@
 import { useState, useEffect, useRef, useContext } from 'react';
-import { Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContextValue';
 import StudentPageHeader from '../components/StudentPageHeader';
-import Icon from '../components/Icon';
 
 const MODES = [
     {
@@ -313,70 +311,69 @@ const StudentDalisa = () => {
     };
 
     return (
-        <div className="animate-fade-in space-y-6">
+        <div className="animate-fade-in space-y-5 sm:space-y-6">
             <StudentPageHeader
                 eyebrow="Speed Mathematics Trainer"
                 title="දැලිස ගණිත පුහුණුව"
-                description="ගණිත කර්ම සහ සදිශ සංඛ්‍යා වේගයෙන් හා නිවැරදිව සුළු කිරීමේ හැකියාව වර්ධනය කරගන්න."
-            >
-                <Link
-                    to="/student"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-xs transition hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200"
-                >
-                    <span>←</span>
-                    <span>මුල් පිටුව</span>
-                </Link>
-            </StudentPageHeader>
+                description="ගණිත කර්ම සහ සදිශ සංඛ්‍යා වේගයෙන් හා නිවැරදිව සුළු කිරීම පුහුණු වන්න."
+            />
 
             {/* Mode & Size Selector Card */}
-            <section className="app-card p-5 sm:p-6 space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
+            <section className="app-card p-4 sm:p-6 space-y-4 sm:space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
                     <div>
-                        <h2 className="text-base font-extrabold text-slate-900">1. පුහුණු වර්ගය තෝරන්න</h2>
-                        <p className="text-xs font-bold text-blue-700 mt-0.5">Choose Operation & Grid Size</p>
+                        <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
+                            පුහුණු වර්ගය තෝරන්න
+                        </h2>
+                        <p className="text-xs font-semibold text-blue-700">Choose Operation & Grid Size</p>
                     </div>
                     {personalBest && (
-                        <div className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
+                        <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
                             <span>🏆</span>
                             <span>
-                                හොඳම වාර්තාව: {personalBest.correct}/{personalBest.total} ({formatDuration(personalBest.timeSeconds)})
+                                Best: {personalBest.correct}/{personalBest.total} ({formatDuration(personalBest.timeSeconds)})
                             </span>
                         </div>
                     )}
                 </div>
 
-                {/* Operation Pills */}
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-                    {MODES.map((m) => {
+                {/* Operation Pills (2-col on mobile with 5th spanning full width, 5-col on desktop) */}
+                <div className="grid grid-cols-2 gap-2 sm:gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+                    {MODES.map((m, idx) => {
                         const active = m.id === modeId;
+                        const isLastOdd = idx === MODES.length - 1;
                         return (
                             <button
                                 key={m.id}
                                 type="button"
                                 onClick={() => handleSelectMode(m.id)}
-                                className={`flex flex-col items-start rounded-2xl border p-3.5 text-left transition ${
+                                className={`flex flex-row sm:flex-col items-center sm:items-start gap-2.5 sm:gap-0 rounded-2xl border p-3 sm:p-3.5 text-left transition ${
+                                    isLastOdd ? 'col-span-2 sm:col-span-1' : ''
+                                } ${
                                     active
                                         ? 'border-blue-600 bg-blue-50/80 text-blue-900 shadow-xs ring-1 ring-blue-600/20'
                                         : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                                 }`}
                             >
                                 <span
-                                    className={`inline-flex h-8 w-8 items-center justify-center rounded-xl text-sm font-black ${
+                                    className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-sm font-black ${
                                         active ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
                                     }`}
                                 >
                                     {m.symbol}
                                 </span>
-                                <span className="mt-2 text-xs sm:text-sm font-extrabold leading-snug">{m.label}</span>
-                                <span className="text-[11px] font-medium text-slate-500">{m.sub}</span>
+                                <div className="min-w-0 sm:mt-2">
+                                    <p className="text-xs sm:text-sm font-bold leading-snug">{m.label}</p>
+                                    <p className="text-[11px] font-medium text-slate-500 truncate">{m.sub}</p>
+                                </div>
                             </button>
                         );
                     })}
                 </div>
 
-                {/* Grid Size & Start Action */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
-                    <div className="flex flex-wrap items-center gap-2.5">
+                {/* Grid Size (50/50 on mobile) & Single Start / New Grid Action */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                    <div className="grid grid-cols-2 gap-2.5 w-full sm:w-auto sm:flex">
                         {SIZES.map((s) => {
                             const active = s.value === size;
                             return (
@@ -384,14 +381,14 @@ const StudentDalisa = () => {
                                     key={s.value}
                                     type="button"
                                     onClick={() => handleSelectSize(s.value)}
-                                    className={`rounded-xl border px-4 py-2.5 text-left transition ${
+                                    className={`rounded-xl border px-3.5 py-2.5 text-left transition ${
                                         active
                                             ? 'border-blue-600 bg-blue-600 text-white shadow-xs'
                                             : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                                     }`}
                                 >
-                                    <p className="text-xs font-extrabold">{s.label}</p>
-                                    <p className={`text-[10px] font-medium ${active ? 'text-blue-100' : 'text-slate-500'}`}>
+                                    <p className="text-xs font-bold">{s.label}</p>
+                                    <p className={`text-[10px] font-medium mt-0.5 ${active ? 'text-blue-100' : 'text-slate-500'}`}>
                                         {s.sub}
                                     </p>
                                 </button>
@@ -402,48 +399,48 @@ const StudentDalisa = () => {
                     <button
                         type="button"
                         onClick={handleStart}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-extrabold text-white shadow-md shadow-blue-500/20 transition hover:bg-blue-700 active:scale-95"
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-blue-500/20 transition hover:bg-blue-700 active:scale-[0.99]"
                     >
-                        <span>{status === 'idle' ? '▶ ආරම්භ කරන්න (Start)' : '🔄 අලුත් වගුවක් (New Grid)'}</span>
+                        <span>{status === 'idle' ? '▶ ආරම්භ කරන්න · Start' : '🔄 අලුත් වගුවක් · New Grid'}</span>
                     </button>
                 </div>
 
-                <p className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 text-xs font-semibold text-slate-600">
+                <p className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 text-xs font-medium text-slate-600 leading-relaxed">
                     💡 {currentMode.hint}
                 </p>
             </section>
 
             {/* Result Summary Banner (when finished) */}
             {status === 'finished' && resultSummary && (
-                <section className="rounded-2xl border border-blue-200 bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 p-5 sm:p-6 text-white shadow-lg">
+                <section className="rounded-2xl border border-blue-200 bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 p-4 sm:p-6 text-white shadow-lg">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
                             <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-xs font-extrabold uppercase tracking-wider text-blue-300">
+                                <span className="text-xs font-bold text-blue-300">
                                     ප්‍රතිඵල සාරාංශය · Result Summary
                                 </span>
                                 {resultSummary.isNewBest && (
-                                    <span className="rounded-full bg-amber-400/20 border border-amber-300/40 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-200">
+                                    <span className="rounded-full bg-amber-400/20 border border-amber-300/40 px-2.5 py-0.5 text-[11px] font-bold text-amber-200">
                                         🏆 නව වාර්තාවක්!
                                     </span>
                                 )}
                             </div>
-                            <div className="mt-2 flex flex-wrap items-baseline gap-4">
-                                <p className="text-3xl sm:text-4xl font-black text-white">
+                            <div className="mt-2 flex flex-wrap items-center gap-3">
+                                <p className="text-3xl sm:text-4xl font-black text-white leading-none">
                                     {resultSummary.correct} / {resultSummary.total}
                                 </p>
-                                <span className="rounded-xl bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 text-sm font-extrabold text-emerald-300">
+                                <span className="rounded-xl bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 text-xs sm:text-sm font-bold text-emerald-300">
                                     {resultSummary.percentage}% නිවැරදියි
                                 </span>
-                                <span className="text-sm font-mono font-bold text-blue-200">
-                                    ⏱ කාලය: {formatDuration(resultSummary.timeSeconds)}
+                                <span className="text-xs sm:text-sm font-mono font-bold text-blue-200">
+                                    ⏱ {formatDuration(resultSummary.timeSeconds)}
                                 </span>
                             </div>
                         </div>
                         <button
                             type="button"
                             onClick={handleStart}
-                            className="rounded-xl bg-white px-5 py-2.5 text-xs font-extrabold text-blue-900 shadow-sm transition hover:bg-blue-50 self-start sm:self-center"
+                            className="w-full sm:w-auto rounded-xl bg-white px-5 py-2.5 text-xs sm:text-sm font-bold text-blue-900 shadow-sm transition hover:bg-blue-50"
                         >
                             🔄 නැවත උත්සාහ කරන්න
                         </button>
@@ -451,77 +448,47 @@ const StudentDalisa = () => {
                 </section>
             )}
 
-            {/* Main Dalisa Grid Section */}
-            <section className="app-card overflow-hidden">
-                {/* Live Status Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/80 px-4 py-3.5 sm:px-6">
-                    <div className="flex items-center gap-3">
-                        <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-sm font-mono font-black text-slate-900 shadow-2xs">
-                            <span>⏱</span>
-                            <span>{formatDuration(elapsed)}</span>
+            {/* Main Dalisa Grid Section (Shown only once started or finished — zero empty idle box) */}
+            {status !== 'idle' && (
+                <section className="app-card overflow-hidden">
+                    {/* Live Timer & Signed Toggle Bar */}
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 bg-slate-50/80 px-4 py-3 sm:px-6">
+                        <div className="flex items-center gap-2.5">
+                            <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-sm font-mono font-black text-slate-900 shadow-2xs">
+                                <span>⏱</span>
+                                <span>{formatDuration(elapsed)}</span>
+                            </div>
+                            <span className="text-xs font-semibold text-slate-600">
+                                පුරවා ඇත: <strong className="text-blue-700">{filledCount}</strong> / {totalCells}
+                            </span>
                         </div>
-                        <span className="text-xs font-bold text-slate-600">
-                            පුරවා ඇත: <strong className="text-blue-700">{filledCount}</strong> / {totalCells}
-                        </span>
+
+                        {status === 'playing' && currentMode.signed && (
+                            <button
+                                type="button"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={handleToggleMinus}
+                                className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 shadow-2xs transition hover:bg-indigo-100 active:scale-95"
+                                title="ඍණ (−) හෝ ධන (+) ලකුණ මාරු කරන්න"
+                            >
+                                ± ඍණ ලකුණ (−)
+                            </button>
+                        )}
                     </div>
 
-                    {status === 'playing' && (
-                        <div className="flex items-center gap-2">
-                            {currentMode.signed && (
-                                <button
-                                    type="button"
-                                    onMouseDown={(e) => e.preventDefault()}
-                                    onClick={handleToggleMinus}
-                                    className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-extrabold text-indigo-700 shadow-2xs transition hover:bg-indigo-100 active:scale-95"
-                                    title="ඍණ (−) හෝ ධන (+) ලකුණ මාරු කරන්න"
-                                >
-                                    ± ඍණ ලකුණ (−)
-                                </button>
-                            )}
-                            <button
-                                type="button"
-                                onClick={handleFinish}
-                                className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white shadow-xs transition hover:bg-emerald-700 active:scale-95"
-                            >
-                                ✓ පිළිතුරු පරීක්ෂා කරන්න
-                            </button>
-                        </div>
-                    )}
-                </div>
-
-                {/* Grid Area */}
-                <div className="p-4 sm:p-6">
-                    {status === 'idle' ? (
-                        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-12 text-center">
-                            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-blue-700 mb-3">
-                                <Icon name="dalisa" size={26} />
-                            </span>
-                            <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
-                                {currentMode.label} ({size} × {size}) වගුව සූදානම්!
-                            </h3>
-                            <p className="mt-1 max-w-md text-xs sm:text-sm font-medium text-slate-500">
-                                ඔබ සූදානම් වූ විට ඉහළ හෝ පහළ ඇති <strong>&ldquo;ආරම්භ කරන්න&rdquo;</strong> බොත්තම ඔබන්න. එවිට කාල ගණනය ආරම්භ වී අහඹු සංඛ්‍යා වගුව විවෘත වේ.
-                            </p>
-                            <button
-                                type="button"
-                                onClick={handleStart}
-                                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-extrabold text-white shadow-md shadow-blue-500/20 transition hover:bg-blue-700 active:scale-95"
-                            >
-                                ▶ ආරම්භ කරන්න (Start Timer)
-                            </button>
-                        </div>
-                    ) : (
+                    {/* Grid Area */}
+                    <div className="p-3 sm:p-6">
                         <div className="overflow-x-auto pb-2">
-                            <table className="mx-auto border-separate border-spacing-1.5">
+                            <table className="mx-auto border-separate border-spacing-1 sm:border-spacing-1.5">
                                 <thead>
                                     <tr>
-                                        <th className="h-11 w-12 sm:h-12 sm:w-14 rounded-xl bg-blue-600 text-center text-base sm:text-lg font-black text-white shadow-2xs">
+                                        <th className="h-10 w-11 sm:h-12 sm:w-14 rounded-xl bg-blue-600 text-center text-base sm:text-lg font-black text-white shadow-2xs">
                                             {currentMode.symbol}
                                         </th>
                                         {board.cols.map((colVal, cIdx) => (
                                             <th
                                                 key={`col-${cIdx}`}
-                                                className="h-11 min-w-[52px] sm:h-12 sm:min-w-[60px] rounded-xl border border-blue-200 bg-blue-50 px-2 text-center font-mono text-xs sm:text-sm font-extrabold text-blue-900"
+                                                className="h-10 min-w-[48px] sm:h-12 sm:min-w-[60px] rounded-xl border border-blue-200 bg-blue-50 px-1.5 sm:px-2 text-center font-mono text-xs sm:text-sm font-extrabold text-blue-900"
                                             >
                                                 {formatSigned(colVal, currentMode.signed)}
                                             </th>
@@ -531,7 +498,7 @@ const StudentDalisa = () => {
                                 <tbody>
                                     {board.rows.map((rowVal, rIdx) => (
                                         <tr key={`row-${rIdx}`}>
-                                            <th className="h-11 min-w-[52px] sm:h-12 sm:min-w-[60px] rounded-xl border border-blue-200 bg-blue-50 px-2 text-center font-mono text-xs sm:text-sm font-extrabold text-blue-900">
+                                            <th className="h-10 min-w-[48px] sm:h-12 sm:min-w-[60px] rounded-xl border border-blue-200 bg-blue-50 px-1.5 sm:px-2 text-center font-mono text-xs sm:text-sm font-extrabold text-blue-900">
                                                 {formatSigned(rowVal, currentMode.signed)}
                                             </th>
                                             {board.cols.map((colVal, cIdx) => {
@@ -546,7 +513,7 @@ const StudentDalisa = () => {
                                                     return (
                                                         <td
                                                             key={cellKey}
-                                                            className={`h-11 min-w-[52px] sm:h-12 sm:min-w-[60px] rounded-xl border px-1.5 text-center font-mono transition ${
+                                                            className={`h-10 min-w-[48px] sm:h-12 sm:min-w-[60px] rounded-xl border px-1 text-center font-mono transition ${
                                                                 isCorrect
                                                                     ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
                                                                     : 'border-rose-300 bg-rose-50 text-rose-800'
@@ -583,7 +550,7 @@ const StudentDalisa = () => {
                                                             onChange={(e) => handleCellChange(rIdx, cIdx, e.target.value)}
                                                             onKeyDown={(e) => handleKeyDown(e, rIdx, cIdx)}
                                                             aria-label={`Row ${rowVal} ${currentMode.symbol} Column ${colVal}`}
-                                                            className="h-11 w-[52px] sm:h-12 sm:w-[60px] rounded-xl border border-slate-300 bg-white text-center font-mono text-xs sm:text-sm font-extrabold text-slate-900 transition focus:border-blue-600 focus:bg-blue-50/40 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                                                            className="h-10 w-[48px] sm:h-12 sm:w-[60px] rounded-xl border border-slate-300 bg-white text-center font-mono text-xs sm:text-sm font-extrabold text-slate-900 transition focus:border-blue-600 focus:bg-blue-50/40 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                                                         />
                                                     </td>
                                                 );
@@ -593,37 +560,37 @@ const StudentDalisa = () => {
                                 </tbody>
                             </table>
                         </div>
-                    )}
 
-                    {status === 'playing' && (
-                        <div className="mt-5 flex justify-end border-t border-slate-100 pt-4">
-                            <button
-                                type="button"
-                                onClick={handleFinish}
-                                className="w-full sm:w-auto rounded-xl bg-emerald-600 px-6 py-3 text-sm font-extrabold text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700 active:scale-95"
-                            >
-                                ✓ පිළිතුරු පරීක්ෂා කර ලකුණු බලන්න
-                            </button>
-                        </div>
-                    )}
-                </div>
-            </section>
+                        {status === 'playing' && (
+                            <div className="mt-4 flex justify-end border-t border-slate-100 pt-4">
+                                <button
+                                    type="button"
+                                    onClick={handleFinish}
+                                    className="w-full sm:w-auto rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700 active:scale-[0.99]"
+                                >
+                                    ✓ පිළිතුරු පරීක්ෂා කරන්න · Check Answers
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </section>
+            )}
 
             {/* Recent Practice History */}
             {stats.history.length > 0 && (
-                <section className="app-card p-5 sm:p-6">
+                <section className="app-card p-4 sm:p-6">
                     <div className="border-b border-slate-100 pb-3 mb-4">
-                        <h3 className="text-base font-extrabold text-slate-900">මෑත පුහුණු වාර්තා</h3>
-                        <p className="text-xs font-bold text-blue-700">Recent Practice Attempts (Saved on Device)</p>
+                        <h3 className="text-base sm:text-lg font-bold leading-snug text-slate-900">මෑත පුහුණු වාර්තා</h3>
+                        <p className="text-xs font-semibold text-blue-700">Recent Practice Attempts</p>
                     </div>
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                         {stats.history.slice(0, 6).map((item) => (
                             <div
                                 key={item.id}
-                                className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5"
+                                className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5"
                             >
-                                <div>
-                                    <p className="text-xs sm:text-sm font-extrabold text-slate-900">
+                                <div className="min-w-0">
+                                    <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">
                                         {item.modeLabel} · {item.size}×{item.size}
                                     </p>
                                     <p className="text-[11px] font-medium text-slate-500 mt-0.5">
@@ -635,7 +602,7 @@ const StudentDalisa = () => {
                                     </p>
                                 </div>
                                 <span
-                                    className={`rounded-lg px-2.5 py-1 text-xs font-black ${
+                                    className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-black ${
                                         item.percentage >= 80
                                             ? 'bg-emerald-100 text-emerald-800'
                                             : item.percentage >= 50

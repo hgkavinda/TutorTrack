@@ -72,9 +72,17 @@ const StudentLayout = () => {
                                 }`
                             }
                         >
-                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-[11px] font-extrabold text-white">
-                                {user?.fullName?.charAt(0) || 'S'}
-                            </span>
+                            {user?.profilePhoto ? (
+                                <img
+                                    src={user.profilePhoto}
+                                    alt={user.fullName || 'Student'}
+                                    className="h-6 w-6 shrink-0 rounded-lg object-cover ring-1 ring-slate-200"
+                                />
+                            ) : (
+                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-[11px] font-extrabold text-white">
+                                    {user?.fullName?.charAt(0) || 'S'}
+                                </span>
+                            )}
                             <span className="max-w-[100px] xl:max-w-[120px] truncate">{user?.fullName || 'Profile'}</span>
                         </NavLink>
                         <button
@@ -87,7 +95,7 @@ const StudentLayout = () => {
                     </div>
                 </div>
             </header>
-            <main className="mx-auto max-w-7xl p-4 pb-28 sm:p-6 lg:p-8">
+            <main className="mx-auto max-w-7xl p-4 sm:p-6 pb-28 sm:pb-28 lg:p-8 lg:pb-10">
                 <Outlet />
             </main>
             <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white/95 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] backdrop-blur-lg lg:hidden">
@@ -104,8 +112,24 @@ const StudentLayout = () => {
                             }`
                         }
                     >
-                        <Icon name={link.icon} size={18} />
-                        {link.short}
+                        {({ isActive }) => (
+                            <>
+                                {link.path === '/student/profile' && user?.profilePhoto ? (
+                                    <img
+                                        src={user.profilePhoto}
+                                        alt={user.fullName || 'Profile'}
+                                        className={`h-6 w-6 rounded-full object-cover transition ${
+                                            isActive
+                                                ? 'ring-2 ring-blue-600 ring-offset-1'
+                                                : 'ring-1 ring-slate-300'
+                                        }`}
+                                    />
+                                ) : (
+                                    <Icon name={link.icon} size={18} />
+                                )}
+                                {link.short}
+                            </>
+                        )}
                     </NavLink>
                 ))}
             </nav>

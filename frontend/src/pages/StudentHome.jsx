@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/client';
-import StudentPageHeader from '../components/StudentPageHeader';
 import TeacherHeroBanner from '../components/TeacherHeroBanner';
 import Icon from '../components/Icon';
 
@@ -11,6 +10,28 @@ const toSafeHref = (raw) => {
     if (!raw) return '#';
     const trimmed = String(raw).trim();
     return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+};
+
+const extractGoogleDriveId = (url) => {
+    const fileMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
+    if (fileMatch) return fileMatch[1];
+    const queryMatch = url.match(/drive\.google\.com\/(?:open|uc)\?[^#]*id=([a-zA-Z0-9_-]+)/i);
+    if (queryMatch) return queryMatch[1];
+    return null;
+};
+
+const toDownloadHref = (raw) => {
+    const safe = toSafeHref(raw);
+    const driveId = extractGoogleDriveId(safe);
+    if (driveId) return `https://drive.google.com/uc?export=download&id=${driveId}`;
+    return safe;
+};
+
+const toPreviewHref = (raw) => {
+    const safe = toSafeHref(raw);
+    const driveId = extractGoogleDriveId(safe);
+    if (driveId) return `https://drive.google.com/file/d/${driveId}/preview`;
+    return safe;
 };
 
 const getGradeMeta = (grade) => {
@@ -52,6 +73,10 @@ const getGradeMeta = (grade) => {
 const StudentHome = () => {
     const [data, setData] = useState(null);
     const [error, setError] = useState('');
+    const [showAllMaterials, setShowAllMaterials] = useState(false);
+    const [allMaterials, setAllMaterials] = useState([]);
+    const [materialsLoading, setMaterialsLoading] = useState(false);
+    const [materialSearch, setMaterialSearch] = useState('');
 
     useEffect(() => {
         const loadDashboard = async () => {
@@ -64,6 +89,30 @@ const StudentHome = () => {
         };
         loadDashboard();
     }, []);
+
+    const openAllMaterialsModal = async () => {
+        setShowAllMaterials(true);
+        setMaterialSearch('');
+        setMaterialsLoading(true);
+        try {
+            const res = await api.get('/student-portal/materials');
+            setAllMaterials(res.data?.data || []);
+        } catch {
+            setAllMaterials(data?.materials || []);
+        } finally {
+            setMaterialsLoading(false);
+        }
+    };
+
+    const filteredAllMaterials = allMaterials.filter((mat) => {
+        const q = materialSearch.trim().toLowerCase();
+        if (!q) return true;
+        return (
+            String(mat.title || '').toLowerCase().includes(q) ||
+            String(mat.description || '').toLowerCase().includes(q) ||
+            String(mat.subject || '').toLowerCase().includes(q)
+        );
+    });
 
     if (error) {
         return (
@@ -86,34 +135,40 @@ const StudentHome = () => {
     const gradeMeta = primaryRating ? getGradeMeta(primaryRating.ratingGrade) : null;
     const ratingDiff = Number(primaryRating?.change || 0);
     const avgScore = Math.round(primaryRating?.components?.recentPerformance ?? primaryRating?.overallRating ?? 0);
+    const hasDueFees = Number(data.fees?.outstanding || 0) > 0;
+    const currentMonthLabel = new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' });
+    const monthFeeStatus = data.fees?.currentMonthStatus || (hasDueFees ? 'Unpaid' : 'Paid');
 
     return (
-        <div className="animate-fade-in space-y-6">
+        <div className="animate-fade-in space-y-5 sm:space-y-6">
             <TeacherHeroBanner />
 
-            <StudentPageHeader
-                eyebrow="Student Overview"
-                title={`Welcome, ${data.student.fullName}`}
-                description={`Student ID: ${data.student.studentId} · Grade ${data.student.grade} · Academic Year ${data.student.academicYear}`}
-            >
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 shadow-xs">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    Active Student
-                </span>
-            </StudentPageHeader>
+            {/* Clean Compact Greeting */}
+            <div className="px-0.5">
+                <h1 className="text-2xl sm:text-3xl font-bold sm:font-extrabold tracking-[-0.01em] text-slate-900 leading-snug">
+                    Welcome, {data.student.fullName}
+                </h1>
+                <p className="mt-0.5 text-xs sm:text-sm font-medium text-slate-500">
+                    {data.student.studentId} · Grade {data.student.grade} · Academic Year {data.student.academicYear}
+                </p>
+            </div>
 
-            {/* ROW 1: Core Student KPIs (Rating, Attendance, Fees) */}
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-4">
-                {/* 1. Performance / Rating */}
-                <section className="app-card p-5 lg:col-span-2 sm:p-6 flex flex-col justify-between">
+            {/* ROW 1: Performance + Side-by-Side Attendance & Fees */}
+            <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
+                {/* 1. Performance & Progress Card (combines latest exam summary cleanly) */}
+                <section className="app-card p-4 sm:p-6 lg:col-span-7 flex flex-col justify-between">
                     <div>
                         <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                            <div>
-                                <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">ඔබේ ප්‍රගතිය</h2>
-                                <p className="text-xs font-semibold text-blue-700">Performance & Rating</p>
+                            <div className="min-w-0">
+                                <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
+                                    ඔබේ ප්‍රගතිය
+                                </h2>
+                                <p className="text-xs font-semibold text-blue-700">Performance & Progress</p>
                             </div>
                             {primaryRating && gradeMeta && (
-                                <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${gradeMeta.pillClass}`}>
+                                <span
+                                    className={`shrink-0 rounded-full border px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-semibold ${gradeMeta.pillClass}`}
+                                >
                                     {gradeMeta.label}
                                 </span>
                             )}
@@ -129,7 +184,9 @@ const StudentHome = () => {
                                             </p>
                                             <span className="text-sm font-bold text-slate-400">/ 100</span>
                                         </div>
-                                        <span className={`inline-flex items-center justify-center rounded-xl border px-3 py-1 text-base sm:text-lg font-black shadow-2xs ${gradeMeta.badgeClass}`}>
+                                        <span
+                                            className={`inline-flex items-center justify-center rounded-xl border px-3 py-1 text-sm sm:text-lg font-black shadow-2xs ${gradeMeta.badgeClass}`}
+                                        >
                                             Grade {primaryRating.ratingGrade}
                                         </span>
                                     </div>
@@ -138,7 +195,7 @@ const StudentHome = () => {
                                     </span>
                                 </div>
 
-                                {/* Kid-Friendly Grade Scale Bar (F -> S -> C -> B -> A) */}
+                                {/* Grade Scale Bar (F -> S -> C -> B -> A) */}
                                 <div className="mt-4 px-0.5">
                                     <div className="relative">
                                         <div className="flex h-2.5 w-full overflow-hidden rounded-full">
@@ -151,7 +208,10 @@ const StudentHome = () => {
                                         <div
                                             className="absolute top-1/2 -mt-2 h-4 w-2.5 rounded-full bg-slate-900 border-2 border-white shadow-sm"
                                             style={{
-                                                left: `${Math.max(2, Math.min(98, Number(primaryRating.overallRating) || 0))}%`,
+                                                left: `${Math.max(
+                                                    2,
+                                                    Math.min(98, Number(primaryRating.overallRating) || 0)
+                                                )}%`,
                                                 transform: 'translateX(-50%)',
                                             }}
                                         />
@@ -165,21 +225,29 @@ const StudentHome = () => {
                                     </div>
                                 </div>
 
-                                {/* 3 Perfectly Aligned Side-by-Side Tiles (Mobile & Desktop) */}
+                                {/* 3 Aligned Tiles */}
                                 <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-2.5">
-                                    <div className="rounded-xl bg-slate-50 border border-slate-200 px-2 py-3 sm:p-3 text-center">
-                                        <p className="text-lg sm:text-xl font-black text-slate-900 leading-none">{avgScore}%</p>
-                                        <p className="mt-1.5 text-[11px] font-bold text-slate-700 leading-tight">සාමාන්‍යය</p>
-                                        <p className="mt-0.5 text-[10px] font-medium text-slate-500 leading-tight">Avg Marks</p>
+                                    <div className="rounded-xl bg-slate-50 border border-slate-200 px-2 py-3 text-center">
+                                        <p className="text-lg sm:text-xl font-black text-slate-900 leading-none">
+                                            {avgScore}%
+                                        </p>
+                                        <p className="mt-1.5 text-[11px] font-bold text-slate-700 leading-tight">
+                                            සාමාන්‍යය
+                                        </p>
+                                        <p className="mt-0.5 text-[10px] font-medium text-slate-500 leading-tight">
+                                            Avg Marks
+                                        </p>
                                     </div>
 
-                                    <div className="rounded-xl bg-slate-50 border border-slate-200 px-2 py-3 sm:p-3 text-center">
+                                    <div className="rounded-xl bg-slate-50 border border-slate-200 px-2 py-3 text-center">
                                         <p className="text-lg sm:text-xl font-black text-slate-900 leading-none">
                                             {latestResult?.gradeRank && latestResult?.cohortSize
                                                 ? `${latestResult.gradeRank}/${latestResult.cohortSize}`
                                                 : '—'}
                                         </p>
-                                        <p className="mt-1.5 text-[11px] font-bold text-slate-700 leading-tight">ස්ථානය</p>
+                                        <p className="mt-1.5 text-[11px] font-bold text-slate-700 leading-tight">
+                                            ස්ථානය
+                                        </p>
                                         <p className="mt-0.5 text-[10px] font-medium text-slate-500 leading-tight">
                                             {latestResult?.gradeRank && latestResult?.cohortSize
                                                 ? `ළමුන් ${latestResult.cohortSize}න් ${latestResult.gradeRank}`
@@ -188,7 +256,7 @@ const StudentHome = () => {
                                     </div>
 
                                     <div
-                                        className={`rounded-xl border px-2 py-3 sm:p-3 text-center ${
+                                        className={`rounded-xl border px-2 py-3 text-center ${
                                             ratingDiff > 0
                                                 ? 'bg-emerald-50/80 border-emerald-200'
                                                 : ratingDiff < 0
@@ -219,7 +287,7 @@ const StudentHome = () => {
                                             {ratingDiff > 0 ? 'වැඩිවී ඇත ▲' : ratingDiff < 0 ? 'අඩුවී ඇත ▼' : 'ස්ථාවරයි'}
                                         </p>
                                         <p
-                                            className={`mt-0.5 text-[10px] font-medium leading-tight ${
+                                            className={`mt-0.5 text-[10px] font-medium leading-tight whitespace-nowrap ${
                                                 ratingDiff > 0
                                                     ? 'text-emerald-700/80'
                                                     : ratingDiff < 0
@@ -227,7 +295,7 @@ const StudentHome = () => {
                                                     : 'text-slate-500'
                                             }`}
                                         >
-                                            පසුගිය විභාගයට
+                                            vs Last Exam
                                         </p>
                                     </div>
                                 </div>
@@ -237,149 +305,171 @@ const StudentHome = () => {
                                 <div className="h-12 w-12 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 text-2xl font-bold mb-3 shadow-xs">
                                     ★
                                 </div>
-                                <p className="text-base font-extrabold text-slate-900">තවම Rating එකක් සකස් කර නැත</p>
-                                <p className="mt-1 text-sm font-medium text-slate-500 max-w-sm">
+                                <p className="text-base font-bold text-slate-900">තවම විභාග ප්‍රතිඵල නිකුත් කර නැත</p>
+                                <p className="mt-1 text-xs sm:text-sm font-medium text-slate-500 max-w-sm">
                                     පළමු විභාගයේ ප්‍රතිඵල නිකුත් වූ පසු ඔබගේ ලකුණු සහ ප්‍රගතිය මෙහි සටහන් වේ.
                                 </p>
                             </div>
                         )}
                     </div>
-                    <Link
-                        to="/student/results"
-                        className="mt-4 block text-center text-sm font-bold text-blue-600 hover:text-blue-800 hover:underline pt-2 border-t border-slate-100"
-                    >
-                        View all results →
-                    </Link>
-                </section>
 
-                {/* 2. Attendance */}
-                <section className="app-card p-5 sm:p-6 flex flex-col justify-between">
-                    <div>
-                        <div className="border-b border-slate-100 pb-3">
-                            <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">පැමිණීම</h2>
-                            <p className="text-xs font-semibold text-blue-700">Attendance Summary</p>
-                        </div>
-                        <div className="mt-4 flex items-baseline justify-between">
-                            <p className="text-4xl sm:text-5xl font-black text-slate-900">{data.attendance.attendanceRate}%</p>
-                            <span className="text-sm font-bold text-slate-600">{data.attendance.totalEligibleSessions} sessions</span>
-                        </div>
-                        <div className="mt-4 grid grid-cols-2 gap-2.5 text-center">
-                            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
-                                <p className="text-xl sm:text-2xl font-black text-emerald-800">{data.attendance.counts.Present}</p>
-                                <p className="text-xs font-semibold text-emerald-700 mt-0.5">Present (පැමිණි)</p>
-                            </div>
-                            <div className="rounded-xl bg-rose-50 border border-rose-200 p-3">
-                                <p className="text-xl sm:text-2xl font-black text-rose-800">{data.attendance.counts.Absent}</p>
-                                <p className="text-xs font-semibold text-rose-700 mt-0.5">Absent (නොපැමිණි)</p>
-                            </div>
-                        </div>
-                    </div>
-                    <Link
-                        to="/student/attendance"
-                        className="mt-4 block text-center text-sm font-bold text-blue-600 hover:text-blue-800 hover:underline pt-2 border-t border-slate-100"
-                    >
-                        View attendance details →
-                    </Link>
-                </section>
-
-                {/* 3. Fees */}
-                <section className="app-card p-5 sm:p-6 flex flex-col justify-between">
-                    <div>
-                        <div className="border-b border-slate-100 pb-3">
-                            <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">පන්ති ගාස්තු</h2>
-                            <p className="text-xs font-semibold text-blue-700">Fees Status</p>
-                        </div>
-                        <div className="mt-4">
-                            <p className="text-xs font-semibold text-slate-500">ගෙවීමට ඇති මුදල (Due):</p>
-                            <p
-                                className={`mt-0.5 text-3xl sm:text-4xl font-black ${
-                                    data.fees.outstanding > 0 ? 'text-rose-600' : 'text-emerald-600'
-                                }`}
-                            >
-                                {money(data.fees.outstanding)}
-                            </p>
-                        </div>
-                        <div className="mt-3.5 rounded-xl bg-slate-50 border border-slate-200 p-3">
-                            <p className="text-xs font-semibold text-slate-500">Paid this academic year</p>
-                            <p className="text-base font-extrabold text-slate-900 mt-0.5">{money(data.fees.paid)}</p>
-                        </div>
-                    </div>
-                    <Link
-                        to="/student/fees"
-                        className="mt-4 block text-center text-sm font-bold text-blue-600 hover:text-blue-800 hover:underline pt-2 border-t border-slate-100"
-                    >
-                        View fees history →
-                    </Link>
-                </section>
-            </div>
-
-            {/* ROW 2: Latest Exam Result & Enrolled Classes Schedule */}
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-                {/* 4. Latest Result */}
-                <section className="app-card p-5 sm:p-6">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                        <div>
-                            <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">නවතම ප්‍රතිඵලය</h2>
-                            <p className="text-xs font-semibold text-blue-700">Latest Examination Result</p>
-                        </div>
-                        <Link to="/student/results" className="text-sm font-bold text-blue-600 hover:text-blue-800">
+                    {/* Clean single-line footer with Latest Exam Name + All Results link */}
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                        <p className="min-w-0 truncate text-xs font-medium text-slate-500">
+                            {latestResult?.exam?.name ? (
+                                <>
+                                    අවසන් විභාගය:{' '}
+                                    <span className="font-bold text-slate-700">{latestResult.exam.name}</span>
+                                </>
+                            ) : (
+                                'විභාග ප්‍රතිඵල සහ ලකුණු'
+                            )}
+                        </p>
+                        <Link
+                            to="/student/results"
+                            className="shrink-0 text-xs sm:text-sm font-bold text-blue-600 hover:text-blue-800 hover:underline"
+                        >
                             All Results →
                         </Link>
                     </div>
-                    {latestResult ? (
-                        <div className="mt-4">
-                            <p className="font-extrabold text-slate-900 text-lg">{latestResult.exam?.name}</p>
-                            <p className="mt-0.5 text-xs sm:text-sm font-medium text-slate-600">
-                                {latestResult.exam?.type} · {latestResult.exam?.subject} ·{' '}
-                                {new Date(latestResult.exam?.examDate).toLocaleDateString()}
-                            </p>
-                            {latestResult.resultStatus === 'Completed' ? (
-                                <div className="mt-3.5 grid grid-cols-3 gap-2.5">
-                                    <div className="rounded-xl bg-blue-50 border border-blue-200 p-3 text-center">
-                                        <p className="text-xs font-bold text-blue-700">Marks</p>
-                                        <p className="font-extrabold text-slate-900 text-base mt-0.5">
-                                            {latestResult.marksObtained}/{latestResult.exam?.totalMarks}
-                                        </p>
-                                    </div>
-                                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-center">
-                                        <p className="text-xs font-bold text-slate-600">Rank</p>
-                                        <p className="font-extrabold text-slate-900 text-base mt-0.5">
-                                            {latestResult.gradeRank}/{latestResult.cohortSize}
-                                        </p>
-                                    </div>
-                                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-center">
-                                        <p className="text-xs font-bold text-slate-600">Rating</p>
-                                        <p className="font-extrabold text-slate-900 text-base mt-0.5">
-                                            {latestResult.overallRating}
-                                        </p>
-                                    </div>
-                                </div>
-                            ) : (
-                                <p className="mt-3 text-sm font-semibold text-slate-600">{latestResult.resultStatus}</p>
-                            )}
-                        </div>
-                    ) : (
-                        <p className="mt-4 text-sm font-medium text-slate-500">
-                            තවම විභාග ප්‍රතිඵල නිකුත් කර නැත (No published results yet).
-                        </p>
-                    )}
                 </section>
 
-                {/* 5. My Classes & Schedule */}
-                <section className="app-card p-5 sm:p-6">
+                {/* 2 & 3. Compact Side-by-Side Monthly Attendance & Monthly Fees Cards */}
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:col-span-5">
+                    {/* Monthly Attendance Quick Card */}
+                    <Link
+                        to="/student/attendance"
+                        className="app-card group p-4 sm:p-5 flex flex-col justify-between transition hover:border-blue-300"
+                    >
+                        <div>
+                            <div className="flex items-start justify-between gap-1 border-b border-slate-100 pb-2.5">
+                                <div className="min-w-0">
+                                    <h2 className="text-sm sm:text-base font-bold leading-snug text-slate-900 whitespace-nowrap">
+                                        පැමිණීම
+                                    </h2>
+                                    <p className="text-[11px] font-semibold text-blue-700 truncate">
+                                        {currentMonthLabel}
+                                    </p>
+                                </div>
+                                <span className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600 text-sm font-bold">
+                                    →
+                                </span>
+                            </div>
+
+                            <p className="mt-3.5 text-3xl sm:text-4xl font-black tracking-tight text-slate-900 leading-none">
+                                {data.attendance.totalEligibleSessions > 0
+                                    ? `${data.attendance.attendanceRate}%`
+                                    : '—'}
+                            </p>
+                            <p className="mt-1 text-[11px] font-semibold text-slate-500">
+                                {data.attendance.totalEligibleSessions > 0
+                                    ? `මේ මස පන්ති දින ${data.attendance.totalEligibleSessions}`
+                                    : 'තවම පන්ති සටහන් නැත'}
+                            </p>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-2 gap-1.5 text-center">
+                            <div className="rounded-lg bg-emerald-50 border border-emerald-200/80 py-2 px-1">
+                                <p className="text-sm sm:text-base font-black text-emerald-700 leading-none">
+                                    {data.attendance.counts.Present}
+                                </p>
+                                <p className="mt-1 text-[10px] font-bold text-emerald-800 leading-tight">Present</p>
+                            </div>
+                            <div className="rounded-lg bg-rose-50 border border-rose-200/80 py-2 px-1">
+                                <p className="text-sm sm:text-base font-black text-rose-700 leading-none">
+                                    {data.attendance.counts.Absent}
+                                </p>
+                                <p className="mt-1 text-[10px] font-bold text-rose-800 leading-tight">Absent</p>
+                            </div>
+                        </div>
+                    </Link>
+
+                    {/* Monthly Fees Quick Card (No useless yearly total!) */}
+                    <Link
+                        to="/student/fees"
+                        className="app-card group p-4 sm:p-5 flex flex-col justify-between transition hover:border-blue-300"
+                    >
+                        <div>
+                            <div className="flex items-start justify-between gap-1 border-b border-slate-100 pb-2.5">
+                                <div className="min-w-0">
+                                    <h2 className="text-sm sm:text-base font-bold leading-snug text-slate-900">
+                                        පන්ති ගාස්තු
+                                    </h2>
+                                    <p className="text-[11px] font-semibold text-blue-700 truncate">
+                                        {currentMonthLabel}
+                                    </p>
+                                </div>
+                                <span className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600 text-sm font-bold">
+                                    →
+                                </span>
+                            </div>
+
+                            {monthFeeStatus === 'Paid' ? (
+                                <div className="mt-3.5">
+                                    <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs sm:text-sm font-extrabold text-emerald-700">
+                                        ✓ ගෙවා ඇත
+                                    </span>
+                                    <p className="mt-1.5 text-[11px] font-semibold text-slate-500">
+                                        Paid for this month
+                                    </p>
+                                </div>
+                            ) : monthFeeStatus === 'Waived' ? (
+                                <div className="mt-3.5">
+                                    <span className="inline-flex items-center gap-1 rounded-xl border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs sm:text-sm font-extrabold text-blue-700">
+                                        Free Card
+                                    </span>
+                                    <p className="mt-1.5 text-[11px] font-semibold text-slate-500">
+                                        නිදහස් කාඩ්පත
+                                    </p>
+                                </div>
+                            ) : monthFeeStatus === 'Unpaid' ? (
+                                <div className="mt-3.5">
+                                    <p className="text-xl sm:text-2xl font-black text-rose-600 whitespace-nowrap leading-none">
+                                        {money(data.fees.currentMonthAmount || data.fees.outstanding)}
+                                    </p>
+                                    <p className="mt-1 text-[11px] font-bold text-rose-700">
+                                        මේ මස ගෙවීමට ඇත
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="mt-3.5">
+                                    <span className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-600">
+                                        තවම අදාළ නැත
+                                    </span>
+                                    <p className="mt-1.5 text-[11px] font-medium text-slate-500">
+                                        No bill for this month
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="mt-4 border-t border-slate-100 pt-2.5 flex items-center justify-between text-[11px] font-semibold text-blue-600">
+                            <span>ගෙවීම් ඉතිහාසය බලන්න</span>
+                            <span>→</span>
+                        </div>
+                    </Link>
+                </div>
+            </div>
+
+            {/* ROW 2: My Classes Schedule & Study Materials / Tutes */}
+            <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-2">
+                {/* 4. My Classes & Schedule */}
+                <section className="app-card p-4 sm:p-6">
                     <div className="border-b border-slate-100 pb-3">
-                        <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">මගේ පන්ති සහ කාලසටහන</h2>
-                        <p className="text-xs font-semibold text-blue-700">Enrolled Batches & Schedule</p>
+                        <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
+                            මගේ පන්ති සහ කාලසටහන
+                        </h2>
+                        <p className="text-xs font-semibold text-blue-700">Class Schedule</p>
                     </div>
-                    <div className="mt-4 space-y-3">
+                    <div className="mt-3.5 space-y-2.5">
                         {data.classes.length ? (
                             data.classes.map((classItem) => (
                                 <div
                                     key={classItem._id}
-                                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 hover:bg-blue-50/40 hover:border-blue-200 transition"
+                                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 hover:bg-blue-50/40 hover:border-blue-200 transition"
                                 >
-                                    <div>
-                                        <p className="font-extrabold text-sm sm:text-base text-slate-900">
+                                    <div className="min-w-0">
+                                        <p className="font-bold text-sm sm:text-base text-slate-900 leading-snug">
                                             {classItem.className}
                                         </p>
                                         <p className="text-xs font-medium text-slate-600 mt-0.5">
@@ -395,74 +485,222 @@ const StudentHome = () => {
                                 </div>
                             ))
                         ) : (
-                            <p className="text-sm font-medium text-slate-500">No active classes enrolled.</p>
+                            <p className="py-4 text-sm font-medium text-slate-500">No active classes enrolled.</p>
                         )}
                     </div>
                 </section>
-            </div>
 
-            {/* ROW 3: Study Materials / Tutes */}
-            <section className="app-card p-5 sm:p-6">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <div>
-                        <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">පාඩම් නිබන්ධන</h2>
-                        <p className="text-xs font-semibold text-blue-700">Study Materials & Tutes</p>
-                    </div>
-                    {materials.length > 0 && (
-                        <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-xs font-extrabold text-blue-700">
-                            {materials.length}
-                        </span>
-                    )}
-                </div>
-
-                {materials.length > 0 ? (
-                    <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-                        {materials.map((mat) => (
-                            <div
-                                key={mat._id}
-                                className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 transition hover:border-blue-200 hover:bg-blue-50/40"
+                {/* 5. Study Materials / Tutes */}
+                <section className="app-card p-4 sm:p-6">
+                    <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div>
+                            <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
+                                පාඩම් නිබන්ධන
+                            </h2>
+                            <p className="text-xs font-semibold text-blue-700">Study Materials & Tutes</p>
+                        </div>
+                        {materials.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={openAllMaterialsModal}
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700 transition hover:bg-blue-100"
                             >
-                                <div className="flex items-start gap-3 min-w-0">
-                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 mt-0.5">
-                                        <Icon name="materials" size={18} />
-                                    </span>
-                                    <div className="min-w-0">
-                                        <p className="truncate text-sm font-extrabold text-slate-900">
-                                            {mat.title}
-                                        </p>
-                                        <p className="line-clamp-1 text-xs font-medium text-slate-600 mt-0.5">
-                                            {mat.description}
-                                        </p>
-                                        <p className="text-[11px] font-semibold text-slate-400 mt-0.5">
-                                            {mat.assignedClass?.className} ·{' '}
-                                            {new Date(mat.createdAt || mat.uploadDate).toLocaleDateString()}
-                                        </p>
+                                <span>සියල්ල ({data.totalMaterialsCount ?? materials.length})</span>
+                                <span>→</span>
+                            </button>
+                        )}
+                    </div>
+
+                    {materials.length > 0 ? (
+                        <div className="mt-3.5 overflow-hidden rounded-xl border border-slate-200 bg-white divide-y divide-slate-100 shadow-xs">
+                            {materials.map((mat) => (
+                                <div
+                                    key={mat._id}
+                                    className="flex items-center justify-between gap-3 p-3 sm:p-3.5 transition hover:bg-slate-50/80"
+                                >
+                                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-600">
+                                            <Icon name="materials" size={18} />
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-sm font-bold text-slate-900 leading-snug line-clamp-1">
+                                                {mat.title}
+                                            </p>
+                                            {mat.description && (
+                                                <p className="mt-0.5 text-xs font-medium text-slate-500 line-clamp-1">
+                                                    {mat.description}
+                                                </p>
+                                            )}
+                                            <p className="mt-0.5 text-[11px] font-medium text-slate-400">
+                                                {new Date(mat.createdAt || mat.uploadDate).toLocaleDateString('en-US', {
+                                                    month: 'short',
+                                                    day: 'numeric',
+                                                    year: 'numeric',
+                                                })}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                        <a
+                                            href={toPreviewHref(mat.fileUrl)}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            title="බලන්න · View"
+                                            aria-label="View material"
+                                            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                                        >
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                                <circle cx="12" cy="12" r="3" />
+                                            </svg>
+                                        </a>
+                                        <a
+                                            href={toDownloadHref(mat.fileUrl)}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            download
+                                            title="Download PDF"
+                                            aria-label="Download material"
+                                            className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-2xs transition hover:bg-blue-700 active:scale-95"
+                                        >
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="h-4 w-4">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                                <polyline points="7 10 12 15 17 10" />
+                                                <line x1="12" y1="15" x2="12" y2="3" />
+                                            </svg>
+                                        </a>
                                     </div>
                                 </div>
-                                <a
-                                    href={toSafeHref(mat.fileUrl)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="shrink-0 inline-flex items-center gap-1 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-blue-700"
-                                >
-                                    <span>Open</span>
-                                    <span>↗</span>
-                                </a>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="py-6 text-center flex flex-col items-center justify-center">
+                            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 mb-2">
+                                <Icon name="materials" size={19} />
+                            </span>
+                            <p className="text-sm font-bold text-slate-800">තවම නිබන්ධන එක් කර නැත</p>
+                            <p className="mt-1 text-xs font-medium text-slate-500 max-w-xs">
+                                ගුරුතුමා Tutes සහ ප්‍රශ්න පත්‍ර එක් කළ විට මෙහි දිස්වේ.
+                            </p>
+                        </div>
+                    )}
+                </section>
+            </div>
+
+            {/* All Study Materials Searchable Modal */}
+            {showAllMaterials && (
+                <div
+                    className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 p-0 sm:p-4 backdrop-blur-2xs animate-fade-in"
+                    onClick={() => setShowAllMaterials(false)}
+                >
+                    <div
+                        className="flex max-h-[85vh] w-full sm:max-w-xl flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl border border-slate-200 bg-white shadow-2xl"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+                            <div>
+                                <h3 className="text-base font-bold text-slate-900 leading-snug">
+                                    සියලුම පාඩම් නිබන්ධන
+                                </h3>
+                                <p className="text-xs font-semibold text-blue-700">
+                                    All Study Materials & Tutes ({allMaterials.length})
+                                </p>
                             </div>
-                        ))}
+                            <button
+                                type="button"
+                                onClick={() => setShowAllMaterials(false)}
+                                aria-label="Close materials modal"
+                                className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition font-bold text-sm"
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        <div className="border-b border-slate-100 bg-slate-50/70 px-5 py-3">
+                            <input
+                                type="search"
+                                value={materialSearch}
+                                onChange={(e) => setMaterialSearch(e.target.value)}
+                                placeholder="පාඩම හෝ Tute නම සොයන්න... (Search materials)"
+                                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                            />
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+                            {materialsLoading ? (
+                                <p className="py-10 text-center text-xs font-semibold text-slate-400">
+                                    නිබන්ධන ලබාගනිමින් පවතී...
+                                </p>
+                            ) : filteredAllMaterials.length > 0 ? (
+                                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
+                                    {filteredAllMaterials.map((mat) => (
+                                        <div
+                                            key={mat._id}
+                                            className="flex items-center justify-between gap-3 p-3.5 transition hover:bg-slate-50/80"
+                                        >
+                                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-600">
+                                                    <Icon name="materials" size={18} />
+                                                </span>
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="text-sm font-bold text-slate-900 leading-snug">
+                                                        {mat.title}
+                                                    </p>
+                                                    {mat.description && (
+                                                        <p className="mt-0.5 text-xs font-medium text-slate-500 line-clamp-2">
+                                                            {mat.description}
+                                                        </p>
+                                                    )}
+                                                    <p className="mt-0.5 text-[11px] font-medium text-slate-400">
+                                                        {mat.assignedClass?.className} ·{' '}
+                                                        {new Date(mat.createdAt || mat.uploadDate).toLocaleDateString(
+                                                            'en-US',
+                                                            { month: 'short', day: 'numeric', year: 'numeric' }
+                                                        )}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-1.5 shrink-0">
+                                                <a
+                                                    href={toPreviewHref(mat.fileUrl)}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    title="බලන්න · View"
+                                                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                                                >
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                                        <circle cx="12" cy="12" r="3" />
+                                                    </svg>
+                                                </a>
+                                                <a
+                                                    href={toDownloadHref(mat.fileUrl)}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    download
+                                                    title="Download PDF"
+                                                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-2xs transition hover:bg-blue-700 active:scale-95"
+                                                >
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="h-4 w-4">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                                        <polyline points="7 10 12 15 17 10" />
+                                                        <line x1="12" y1="15" x2="12" y2="3" />
+                                                    </svg>
+                                                </a>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="py-10 text-center text-xs font-semibold text-slate-500">
+                                    ගැළපෙන නිබන්ධන කිසිවක් හමු නොවීය (No matching materials).
+                                </p>
+                            )}
+                        </div>
                     </div>
-                ) : (
-                    <div className="py-7 text-center flex flex-col items-center justify-center">
-                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 mb-2.5">
-                            <Icon name="materials" size={20} />
-                        </span>
-                        <p className="text-sm font-extrabold text-slate-800">තවම නිබන්ධන එක් කර නැත</p>
-                        <p className="mt-1 text-xs font-medium text-slate-500 max-w-xs">
-                            ගුරුතුමා විසින් පන්තියට අදාළ Tutes සහ ප්‍රශ්න පත්‍ර එක් කළ විට මෙහි දිස්වේ.
-                        </p>
-                    </div>
-                )}
-            </section>
+                </div>
+            )}
         </div>
     );
 };
