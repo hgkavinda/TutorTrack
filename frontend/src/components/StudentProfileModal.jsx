@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import api from '../api/client';
 
+const formatPhoneInput = (raw) => {
+    const digits = String(raw || '').replace(/\D/g, '').slice(0, 10);
+    if (digits.length <= 3) return digits;
+    if (digits.length <= 6) return `${digits.slice(0, 3)} ${digits.slice(3)}`;
+    return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
+};
+
 const StudentProfileModal = ({ studentId, classes, onClose, onUpdated, onCredentials }) => {
     const [student, setStudent] = useState(null);
     const [summaries, setSummaries] = useState({ ratings: [], marks: [] });
@@ -45,6 +52,11 @@ const StudentProfileModal = ({ studentId, classes, onClose, onUpdated, onCredent
 
     const saveProfile = async (event) => {
         event.preventDefault();
+        const phoneDigits = String(formData.parentPhone || '').replace(/\D/g, '');
+        if (phoneDigits && !/^0\d{9}$/.test(phoneDigits)) {
+            setError('කරුණාකර 0 න් ආරම්භ වන ඉලක්කම් 10ක දුරකථන අංකයක් ඇතුළත් කරන්න (උදා: 077 123 4567).');
+            return;
+        }
         setSaving(true);
         setError('');
         setMessage('');
@@ -175,8 +187,48 @@ const StudentProfileModal = ({ studentId, classes, onClose, onUpdated, onCredent
                                         <input value={formData.parentName} onChange={(event) => setFormData({ ...formData, parentName: event.target.value })} className="w-full border rounded-lg p-2.5 text-sm" />
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-600 mb-1">Guardian Phone</label>
-                                        <input value={formData.parentPhone} onChange={(event) => setFormData({ ...formData, parentPhone: event.target.value })} className="w-full border rounded-lg p-2.5 text-sm" />
+                                        {(() => {
+                                            const phoneDigits = String(formData.parentPhone || '').replace(/\D/g, '');
+                                            const isPhoneValid = /^0\d{9}$/.test(phoneDigits);
+                                            const isPhoneInvalid = Boolean(phoneDigits && !isPhoneValid);
+                                            return (
+                                                <>
+                                                    <div className="mb-1 flex items-center justify-between">
+                                                        <label className="block text-xs font-medium text-gray-600">Guardian Phone</label>
+                                                        {phoneDigits && (
+                                                            <span
+                                                                className={`text-[11px] font-bold ${
+                                                                    isPhoneValid ? 'text-emerald-600' : 'text-amber-600'
+                                                                }`}
+                                                            >
+                                                                {phoneDigits.length}/10{isPhoneValid ? ' ✓' : ''}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <input
+                                                        type="tel"
+                                                        inputMode="numeric"
+                                                        maxLength={12}
+                                                        placeholder="077 123 4567"
+                                                        value={formData.parentPhone}
+                                                        onChange={(event) =>
+                                                            setFormData({
+                                                                ...formData,
+                                                                parentPhone: formatPhoneInput(event.target.value),
+                                                            })
+                                                        }
+                                                        className={`w-full border rounded-lg p-2.5 text-sm ${
+                                                            isPhoneInvalid ? 'border-rose-400' : ''
+                                                        }`}
+                                                    />
+                                                    {isPhoneInvalid && (
+                                                        <p className="mt-1 text-[11px] font-medium text-rose-600">
+                                                            0 න් ආරම්භ වන ඉලක්කම් 10ක් ඇතුළත් කරන්න (උදා: 077 123 4567)
+                                                        </p>
+                                                    )}
+                                                </>
+                                            );
+                                        })()}
                                     </div>
                                     <div>
                                         <label className="block text-xs font-medium text-gray-600 mb-1">Email</label>

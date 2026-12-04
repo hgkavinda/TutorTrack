@@ -42,7 +42,7 @@ const Layout = () => {
                     <NavLink to="/" className="flex items-center gap-3">
                         <BrandLogo size="md" />
                         <div className="min-w-0">
-                            <p className="text-lg font-black tracking-tight text-slate-900">TutorTrack</p>
+                            <p className="truncate text-[15px] font-extrabold tracking-tight text-slate-900">Maths By HG Kavinda</p>
                             <div className="flex items-center gap-1.5 mt-0.5">
                                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                                 <p className="text-[11px] font-semibold text-slate-500">ගුරු පාලක පුවරුව</p>
@@ -92,10 +92,10 @@ const Layout = () => {
 
             <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
                 <header className="flex min-h-[68px] items-center justify-between border-b border-slate-200/80 bg-white/80 px-4 backdrop-blur-md md:px-8">
-                    <NavLink to="/" className="flex items-center gap-2.5 md:hidden">
+                    <NavLink to="/" className="flex items-center gap-2.5 min-w-0 md:hidden">
                         <BrandLogo size="sm" />
-                        <div>
-                            <p className="text-base font-black tracking-tight text-slate-900 leading-tight">TutorTrack</p>
+                        <div className="min-w-0">
+                            <p className="truncate text-sm font-extrabold tracking-tight text-slate-900 leading-tight">Maths By HG Kavinda</p>
                             <p className="text-[10px] font-semibold text-slate-500 leading-none mt-0.5">ගුරු පාලක පුවරුව</p>
                         </div>
                     </NavLink>
@@ -157,7 +157,7 @@ const Layout = () => {
                                 <div className="flex items-center gap-3 min-w-0">
                                     <BrandLogo size="md" />
                                     <div className="min-w-0">
-                                        <p className="text-lg font-black tracking-tight text-slate-900 leading-tight">TutorTrack</p>
+                                        <p className="truncate text-[15px] font-extrabold tracking-tight text-slate-900 leading-tight">Maths By HG Kavinda</p>
                                         <div className="flex items-center gap-1.5 mt-0.5">
                                             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                                             <p className="text-[11px] font-semibold text-slate-500">ගුරු පාලක පුවරුව</p>

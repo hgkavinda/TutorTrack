@@ -219,6 +219,7 @@ exports.getClassAttendanceHistory = asyncHandler(async (req, res) => {
 
     const sessions = await ClassSession.find({
         assignedClass: classItem._id,
+        status: 'Completed',
         date: { $gte: startDate, $lt: endDate },
     }).sort('-date').lean();
     const sessionIds = sessions.map((session) => session._id);
@@ -235,16 +236,19 @@ exports.getClassAttendanceHistory = asyncHandler(async (req, res) => {
     });
 
     const totals = { Present: 0, Absent: 0 };
-    const history = sessions.map((session) => {
-        const sessionRecords = recordsBySession.get(String(session._id)) || [];
-        const counts = { Present: 0, Absent: 0 };
-        sessionRecords.forEach((record) => {
-            record.status = record.status === 'Present' || record.status === 'Late' ? 'Present' : 'Absent';
-            counts[record.status] += 1;
-            totals[record.status] += 1;
-        });
-        return { ...session, counts, records: sessionRecords };
-    });
+    const history = sessions
+        .map((session) => {
+            const sessionRecords = recordsBySession.get(String(session._id)) || [];
+            if (sessionRecords.length === 0) return null;
+            const counts = { Present: 0, Absent: 0 };
+            sessionRecords.forEach((record) => {
+                record.status = record.status === 'Present' || record.status === 'Late' ? 'Present' : 'Absent';
+                counts[record.status] += 1;
+                totals[record.status] += 1;
+            });
+            return { ...session, counts, records: sessionRecords };
+        })
+        .filter(Boolean);
 
     const counted = totals.Present + totals.Absent;
     res.status(200).json({
@@ -253,8 +257,8 @@ exports.getClassAttendanceHistory = asyncHandler(async (req, res) => {
             assignedClass: classItem,
             period: { year, month, startDate, endDate },
             summary: {
-                sessions: sessions.length,
-                records: records.length,
+                sessions: history.length,
+                records: counted,
                 counts: totals,
                 attendanceRate: counted
                     ? Number(((totals.Present / counted) * 100).toFixed(1))

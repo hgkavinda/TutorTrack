@@ -338,13 +338,16 @@ const StudentHome = () => {
                                 </div>
                             </>
                         ) : (
-                            <div className="py-7 text-center flex flex-col items-center justify-center">
-                                <div className="h-12 w-12 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 text-2xl font-bold mb-3 shadow-xs">
-                                    ★
+                            <div className="py-6 px-2 text-center flex flex-col items-center justify-center">
+                                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-200/80 bg-amber-50 text-2xl shadow-2xs">
+                                    ✨
                                 </div>
-                                <p className="text-base font-bold text-slate-900">තවම විභාග ප්‍රතිඵල නිකුත් කර නැත</p>
-                                <p className="mt-1 text-xs sm:text-sm font-medium text-slate-500 max-w-sm">
-                                    පළමු විභාගයේ ප්‍රතිඵල නිකුත් වූ පසු ඔබගේ ලකුණු සහ ප්‍රගතිය මෙහි සටහන් වේ.
+                                <p className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                                    පන්තියට සාදරයෙන් පිළිගනිමු,{' '}
+                                    {String(data.student.fullName || '').split(' ')[0]}!
+                                </p>
+                                <p className="mt-1.5 max-w-sm text-xs sm:text-sm font-medium text-slate-500 leading-relaxed">
+                                    ඔබේ ගණිත ගමන සාර්ථකව ආරම්භ කරන්න. පළමු විභාගයේ ප්‍රතිඵල නිකුත් වූ පසු ඔබගේ ලකුණු සහ ප්‍රගතිය මෙහි සටහන් වේ.
                                 </p>
                             </div>
                         )}
@@ -393,32 +396,48 @@ const StudentHome = () => {
                                 </span>
                             </div>
 
-                            <p className="mt-3.5 text-3xl sm:text-4xl font-black tracking-tight text-slate-900 leading-none">
-                                {data.attendance.totalEligibleSessions > 0
-                                    ? `${data.attendance.attendanceRate}%`
-                                    : '—'}
-                            </p>
-                            <p className="mt-1 text-[11px] font-semibold text-slate-500">
-                                {data.attendance.totalEligibleSessions > 0
-                                    ? `මේ මස පන්ති දින ${data.attendance.totalEligibleSessions}`
-                                    : 'තවම පන්ති සටහන් නැත'}
-                            </p>
+                            {data.attendance.totalEligibleSessions > 0 ? (
+                                <>
+                                    <p className="mt-3.5 text-3xl sm:text-4xl font-black tracking-tight text-slate-900 leading-none">
+                                        {data.attendance.attendanceRate}%
+                                    </p>
+                                    <p className="mt-1 text-[11px] font-semibold text-slate-500">
+                                        මේ මස පන්ති දින {data.attendance.totalEligibleSessions}
+                                    </p>
+                                </>
+                            ) : (
+                                <div className="mt-3.5">
+                                    <span className="inline-flex items-center rounded-xl border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">
+                                        සූදානම් · Ready
+                                    </span>
+                                    <p className="mt-1.5 text-[11px] font-medium text-slate-500 leading-snug">
+                                        පළමු පන්ති දිනයෙන් පසු සටහන් වේ
+                                    </p>
+                                </div>
+                            )}
                         </div>
 
-                        <div className="mt-4 grid grid-cols-2 gap-1.5 text-center">
-                            <div className="rounded-lg bg-emerald-50 border border-emerald-200/80 py-2 px-1">
-                                <p className="text-sm sm:text-base font-black text-emerald-700 leading-none">
-                                    {data.attendance.counts.Present}
-                                </p>
-                                <p className="mt-1 text-[10px] font-bold text-emerald-800 leading-tight">Present</p>
+                        {data.attendance.totalEligibleSessions > 0 ? (
+                            <div className="mt-4 grid grid-cols-2 gap-1.5 text-center">
+                                <div className="rounded-lg bg-emerald-50 border border-emerald-200/80 py-2 px-1">
+                                    <p className="text-sm sm:text-base font-black text-emerald-700 leading-none">
+                                        {data.attendance.counts.Present}
+                                    </p>
+                                    <p className="mt-1 text-[10px] font-bold text-emerald-800 leading-tight">Present</p>
+                                </div>
+                                <div className="rounded-lg bg-rose-50 border border-rose-200/80 py-2 px-1">
+                                    <p className="text-sm sm:text-base font-black text-rose-700 leading-none">
+                                        {data.attendance.counts.Absent}
+                                    </p>
+                                    <p className="mt-1 text-[10px] font-bold text-rose-800 leading-tight">Absent</p>
+                                </div>
                             </div>
-                            <div className="rounded-lg bg-rose-50 border border-rose-200/80 py-2 px-1">
-                                <p className="text-sm sm:text-base font-black text-rose-700 leading-none">
-                                    {data.attendance.counts.Absent}
-                                </p>
-                                <p className="mt-1 text-[10px] font-bold text-rose-800 leading-tight">Absent</p>
+                        ) : (
+                            <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs font-bold text-blue-600">
+                                <span>පැමිණීම බලන්න</span>
+                                <span>→</span>
                             </div>
-                        </div>
+                        )}
                     </Link>
 
                     {/* Monthly Fees Quick Card (No useless yearly total!) */}
@@ -470,11 +489,11 @@ const StudentHome = () => {
                                 </div>
                             ) : (
                                 <div className="mt-3.5">
-                                    <span className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-600">
-                                        තවම අදාළ නැත
+                                    <span className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700">
+                                        සටහන් කර නැත
                                     </span>
-                                    <p className="mt-1.5 text-[11px] font-medium text-slate-500">
-                                        No bill for this month
+                                    <p className="mt-1.5 text-[11px] font-medium text-slate-500 leading-snug">
+                                        පන්තියේදී යාවත්කාලීන වේ
                                     </p>
                                 </div>
                             )}

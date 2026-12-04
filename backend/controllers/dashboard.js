@@ -5,15 +5,17 @@ const Student = require('../models/Student');
 const Payment = require('../models/Fee');
 const Announcement = require('../models/Announcement');
 const Enrollment = require('../models/Enrollment');
+const Exam = require('../models/Exam');
 
 // @desc    Get dashboard summary statistics
 // @route   GET /api/dashboard
 // @access  Private
 exports.getDashboardStats = asyncHandler(async (req, res, next) => {
-    const totalStudents = await Student.countDocuments();
-    const totalClasses = await Class.countDocuments();
+    const totalStudents = await Student.countDocuments({ status: 'active' });
+    const totalClasses = await Class.countDocuments({ status: 'active' });
 
     const pendingFeesCount = await Payment.countDocuments({ status: 'Unpaid' });
+    const draftExamsCount = await Exam.countDocuments({ status: 'Draft' });
 
     // Recent 5 announcements
     const recentAnnouncements = await Announcement.find()
@@ -45,8 +47,9 @@ exports.getDashboardStats = asyncHandler(async (req, res, next) => {
     const currentDay = days[new Date().getDay()];
     const todaysClasses = await Class.find({ day: currentDay, status: 'active' });
 
-    // Monthly Fee Revenue Summary
-    const currentYearMonth = new Date().toISOString().slice(0, 7);
+    // Monthly Fee Revenue Summary (local Sri Lanka month)
+    const now = new Date();
+    const currentYearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const monthlyFees = await Payment.find({
         billingMonth: { $regex: `^${currentYearMonth}` }
     });
@@ -54,8 +57,9 @@ exports.getDashboardStats = asyncHandler(async (req, res, next) => {
         acc.total += f.amount || 0;
         acc.collected += f.paidAmount || 0;
         acc.outstanding += f.balance || 0;
+        if (f.status === 'Unpaid' && (f.balance || 0) > 0) acc.unpaidCount += 1;
         return acc;
-    }, { total: 0, collected: 0, outstanding: 0 });
+    }, { total: 0, collected: 0, outstanding: 0, unpaidCount: 0 });
 
     const upcomingClasses = await Class.find({ status: 'active' }).limit(4);
 
@@ -65,6 +69,7 @@ exports.getDashboardStats = asyncHandler(async (req, res, next) => {
             totalStudents,
             totalClasses,
             pendingFeesCount,
+            draftExamsCount,
             todaysClassesCount: todaysClasses.length,
             todaysClasses,
             upcomingClasses,
