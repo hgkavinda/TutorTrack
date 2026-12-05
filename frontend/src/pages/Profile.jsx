@@ -1,5 +1,4 @@
 import { useContext, useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContextValue';
 import api from '../api/client';
 import BrandLogo from '../components/BrandLogo';
@@ -9,6 +8,13 @@ const getInitialAvatar = (photo) => {
         return '/teacher-photo.jpg';
     }
     return photo;
+};
+
+const formatPhoneInput = (raw) => {
+    const digits = String(raw || '').replace(/\D/g, '').slice(0, 10);
+    if (digits.length <= 3) return digits;
+    if (digits.length <= 6) return `${digits.slice(0, 3)} ${digits.slice(3)}`;
+    return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
 };
 
 const Profile = () => {
@@ -64,6 +70,14 @@ const Profile = () => {
 
     const handleProfileSubmit = async (e) => {
         e.preventDefault();
+        const phoneDigits = String(phoneNumber || '').replace(/\D/g, '');
+        if (phoneDigits && !/^0\d{9}$/.test(phoneDigits)) {
+            setProfileMsg({
+                text: 'කරුණාකර 0 න් ආරම්භ වන ඉලක්කම් 10ක දුරකථන අංකයක් ඇතුළත් කරන්න (උදා: 077 123 4567).',
+                type: 'error',
+            });
+            return;
+        }
         setProfileLoading(true);
         setProfileMsg({ text: '', type: '' });
 
@@ -126,21 +140,14 @@ const Profile = () => {
     };
 
     return (
-        <div className="space-y-6">
-            {/* Page Header Card (Matches Students, Classes, Fees) */}
-            <div className="app-card flex flex-col items-start justify-between gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
-                <div>
-                    <p className="page-eyebrow">ගුරු ගිණුම · Account Management</p>
-                    <h1 className="page-title mt-1">Teacher Profile</h1>
-                    <p className="page-copy mt-1">ඔබගේ පෞද්ගලික තොරතුරු, ඡායාරූපය සහ මුරපදය මෙතැනින් කළමනාකරණය කරන්න.</p>
-                </div>
-                <Link
-                    to="/"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 shadow-xs transition hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200"
-                >
-                    <span>←</span>
-                    <span>Back to Dashboard</span>
-                </Link>
+        <div className="animate-fade-in space-y-5 sm:space-y-6">
+            {/* Clean Borderless Header */}
+            <div className="px-0.5">
+                <p className="page-eyebrow">ගුරු ගිණුම · Account</p>
+                <h1 className="page-title mt-0.5">Teacher Profile</h1>
+                <p className="page-copy mt-1">
+                    ඔබගේ පෞද්ගලික තොරතුරු, ඡායාරූපය සහ මුරපදය මෙතැනින් කළමනාකරණය කරන්න.
+                </p>
             </div>
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -151,16 +158,20 @@ const Profile = () => {
                         <div className="pointer-events-none absolute -left-10 -bottom-10 h-40 w-40 rounded-full bg-indigo-500/20 blur-2xl"></div>
 
                         <div className="relative flex items-center justify-between border-b border-white/10 pb-4">
-                            <div className="flex items-center gap-2.5">
-                                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 p-1 backdrop-blur-xs">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-xs">
                                     <BrandLogo size="sm" />
                                 </div>
-                                <div>
-                                    <p className="text-[11px] font-extrabold tracking-wide uppercase text-blue-300">TutorTrack</p>
-                                    <p className="text-xs font-bold text-white leading-tight">ගුරු පාලක පුවරුව</p>
+                                <div className="min-w-0">
+                                    <p className="truncate text-xs font-extrabold text-white leading-tight">
+                                        Maths By HG Kavinda
+                                    </p>
+                                    <p className="text-[11px] font-semibold text-blue-300 leading-tight mt-0.5">
+                                        ගුරු පාලක පුවරුව
+                                    </p>
                                 </div>
                             </div>
-                            <span className="rounded-lg bg-emerald-500/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300 border border-emerald-400/30">
+                            <span className="shrink-0 rounded-lg bg-emerald-500/20 px-2 py-0.5 text-[10px] font-extrabold text-emerald-300 border border-emerald-400/30">
                                 EDUCATOR
                             </span>
                         </div>
@@ -245,8 +256,8 @@ const Profile = () => {
 
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
-                                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                                        සම්පූර්ණ නම (Full Name)
+                                    <label className="mb-1.5 block text-xs font-bold text-slate-700">
+                                        සම්පූර්ණ නම · Full Name
                                     </label>
                                     <input
                                         type="text"
@@ -259,21 +270,23 @@ const Profile = () => {
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                                        දුරකථන අංකය (Phone / WhatsApp)
+                                    <label className="mb-1.5 block text-xs font-bold text-slate-700">
+                                        දුරකථන අංකය · Phone (WhatsApp)
                                     </label>
                                     <input
                                         type="tel"
+                                        inputMode="numeric"
+                                        maxLength={12}
                                         value={phoneNumber}
-                                        onChange={(e) => setPhoneNumber(e.target.value)}
-                                        placeholder="e.g. 077 123 4567"
+                                        onChange={(e) => setPhoneNumber(formatPhoneInput(e.target.value))}
+                                        placeholder="077 123 4567"
                                         className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium text-slate-900 transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                                     />
                                 </div>
                             </div>
 
                             <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                                <label className="mb-1.5 block text-xs font-bold text-slate-700">
                                     විද්‍යුත් තැපෑල · Email Address (Login ID)
                                 </label>
                                 <div className="relative">

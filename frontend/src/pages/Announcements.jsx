@@ -1,14 +1,38 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import api from '../api/client';
+
+const PRIORITY_META = {
+    High: {
+        border: 'border-l-rose-500',
+        badge: 'border-rose-200 bg-rose-50 text-rose-700',
+        label: 'High Priority',
+    },
+    Normal: {
+        border: 'border-l-blue-600',
+        badge: 'border-blue-200 bg-blue-50 text-blue-700',
+        label: 'Normal',
+    },
+    Low: {
+        border: 'border-l-slate-400',
+        badge: 'border-slate-200 bg-slate-100 text-slate-600',
+        label: 'Info',
+    },
+};
 
 const Announcements = () => {
     const [announcements, setAnnouncements] = useState([]);
     const [classesList, setClassesList] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [sending, setSending] = useState(false);
+    const [classFilter, setClassFilter] = useState('');
 
     const [showModal, setShowModal] = useState(false);
     const [formData, setFormData] = useState({
-        title: '', message: '', targetClass: '', priorityLevel: 'Normal'
+        title: '',
+        message: '',
+        targetClass: '',
+        priorityLevel: 'Normal',
     });
 
     useEffect(() => {
@@ -17,11 +41,12 @@ const Announcements = () => {
 
     const fetchData = async () => {
         try {
-            const classRes = await api.get('/classes');
-            setClassesList(classRes.data.data);
-
-            const annRes = await api.get('/announcements');
-            setAnnouncements(annRes.data.data);
+            const [classRes, annRes] = await Promise.all([
+                api.get('/classes'),
+                api.get('/announcements'),
+            ]);
+            setClassesList(classRes.data.data || []);
+            setAnnouncements(annRes.data.data || []);
         } catch (err) {
             console.error(err);
         } finally {
@@ -29,11 +54,21 @@ const Announcements = () => {
         }
     };
 
+    const visibleAnnouncements = useMemo(() => {
+        if (!classFilter) return announcements;
+        if (classFilter === 'all-classes') {
+            return announcements.filter((a) => !a.targetClass);
+        }
+        return announcements.filter((a) => a.targetClass?._id === classFilter);
+    }, [announcements, classFilter]);
+
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (sending) return;
+        setSending(true);
         try {
             const payload = { ...formData };
-            if (payload.targetClass === '') payload.targetClass = null; // null means all classes
+            if (payload.targetClass === '') payload.targetClass = null;
 
             await api.post('/announcements', payload);
             setShowModal(false);
@@ -41,90 +76,245 @@ const Announcements = () => {
             fetchData();
         } catch {
             alert('Error creating announcement');
+        } finally {
+            setSending(false);
         }
     };
 
     const handleDelete = async (id) => {
-        if (window.confirm('Delete this announcement?')) {
-            await api.delete(`/announcements/${id}`);
-            fetchData();
+        if (window.confirm('මෙම නිවේදනය මකන්නද? (Delete this announcement?)')) {
+            try {
+                await api.delete(`/announcements/${id}`);
+                fetchData();
+            } catch {
+                alert('Error deleting announcement');
+            }
         }
     };
 
-    if (loading) return <div className="p-4">Loading Announcements...</div>;
+    if (loading) {
+        return (
+            <div className="app-card flex min-h-56 items-center justify-center text-sm font-medium text-blue-600">
+                Loading Announcements...
+            </div>
+        );
+    }
 
     return (
-        <div className="space-y-6 animate-fade-in">
-            <div className="app-card flex items-center justify-between p-4 sm:p-5">
-                <div><p className="page-eyebrow">දැනුම්දීම්</p><h1 className="page-title mt-1">Announcements</h1></div>
-                <button onClick={() => setShowModal(true)} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700">
-                    + Create
+        <div className="animate-fade-in space-y-5">
+            {/* Clean Borderless Header */}
+            <div className="flex flex-wrap items-end justify-between gap-3 px-0.5">
+                <div className="min-w-0">
+                    <p className="page-eyebrow">දැනුම්දීම් · Notices</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-2.5">
+                        <h1 className="page-title">නිවේදන</h1>
+                        <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-700">
+                            {visibleAnnouncements.length}
+                        </span>
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    onClick={() => setShowModal(true)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 active:scale-95 whitespace-nowrap"
+                >
+                    <span>+ New Notice</span>
                 </button>
             </div>
 
-            <div className="space-y-4">
-                {announcements.length === 0 ? (
-                    <div className="app-card p-8 text-center"><p className="text-gray-500">No announcements posted.</p></div>
+            {/* Class Filter Bar */}
+            {classesList.length > 0 && (
+                <div className="app-card p-3 sm:p-3.5 sm:max-w-xs">
+                    <select
+                        value={classFilter}
+                        onChange={(e) => setClassFilter(e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800"
+                    >
+                        <option value="">All Notices</option>
+                        <option value="all-classes">Broadcast (All Classes)</option>
+                        {classesList.map((c) => (
+                            <option key={c._id} value={c._id}>
+                                {c.className}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            )}
+
+            {/* Announcements List */}
+            <div className="space-y-3.5">
+                {visibleAnnouncements.length === 0 ? (
+                    <div className="app-card p-10 text-center text-sm font-semibold text-slate-500">
+                        නිවේදන කිසිවක් නැත (No announcements posted).
+                    </div>
                 ) : (
-                    announcements.map((ann) => (
-                        <div key={ann._id} className="bg-white border-l-4 rounded-xl shadow-sm p-5 pr-12 relative" style={{ borderLeftColor: ann.priorityLevel === 'High' ? '#ef4444' : ann.priorityLevel === 'Normal' ? '#3b82f6' : '#94a3b8' }}>
-                            <div className="flex items-center space-x-3 mb-2">
-                                <h3 className="text-lg font-bold text-gray-800">{ann.title}</h3>
-                                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${ann.priorityLevel === 'High' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}`}>{ann.priorityLevel} Priority</span>
-                                {ann.targetClass && <span className="text-xs px-2 py-0.5 rounded border text-gray-600 border-gray-200">For: {ann.targetClass.className}</span>}
-                            </div>
-                            <p className="text-gray-700 whitespace-pre-line">{ann.message}</p>
-                            <p className="text-xs text-gray-400 mt-4">Posted on {new Date(ann.createdAt).toLocaleString()}</p>
-                            <button onClick={() => handleDelete(ann._id)} className="absolute top-4 right-4 text-gray-400 hover:text-red-500 text-xl font-bold p-2">×</button>
-                        </div>
-                    ))
+                    visibleAnnouncements.map((ann) => {
+                        const meta = PRIORITY_META[ann.priorityLevel] || PRIORITY_META.Normal;
+                        return (
+                            <article
+                                key={ann._id}
+                                className={`app-card border-l-4 p-4 sm:p-5 ${meta.border}`}
+                            >
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    <span
+                                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${meta.badge}`}
+                                    >
+                                        {meta.label}
+                                    </span>
+                                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                                        {ann.targetClass?.className || 'All Classes'}
+                                    </span>
+                                </div>
+
+                                <h3 className="mt-2.5 text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                                    {ann.title}
+                                </h3>
+                                <p className="mt-1.5 whitespace-pre-line text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">
+                                    {ann.message}
+                                </p>
+
+                                <div className="mt-3.5 flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px]">
+                                    <span className="font-medium text-slate-400">
+                                        {new Date(ann.createdAt).toLocaleDateString('en-US', {
+                                            month: 'short',
+                                            day: 'numeric',
+                                            year: 'numeric',
+                                            hour: '2-digit',
+                                            minute: '2-digit',
+                                        })}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleDelete(ann._id)}
+                                        className="font-bold text-rose-600 hover:underline"
+                                    >
+                                        Delete
+                                    </button>
+                                </div>
+                            </article>
+                        );
+                    })
                 )}
             </div>
 
-            {showModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-200">
-                        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-                            <div>
-                                <h2 className="font-bold text-base text-slate-900">Broadcast Announcement</h2>
-                                <p className="text-xs text-slate-500 mt-0.5">Post an update or notice to students.</p>
+            {/* Broadcast Announcement Modal (Portaled above bottom nav) */}
+            {showModal &&
+                createPortal(
+                    <div
+                        className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-slate-900/60 p-0 sm:p-4 backdrop-blur-xs"
+                        onClick={() => setShowModal(false)}
+                    >
+                        <div
+                            className="flex max-h-[90vh] w-full sm:max-w-lg flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl border border-slate-200 bg-white shadow-2xl"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
+                                <div>
+                                    <h2 className="text-base font-bold text-slate-900">
+                                        නව නිවේදනයක් නිකුත් කරන්න
+                                    </h2>
+                                    <p className="mt-0.5 text-xs font-medium text-slate-500">
+                                        Post an update or notice to students.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowModal(false)}
+                                    className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 font-bold"
+                                >
+                                    ✕
+                                </button>
                             </div>
-                            <button onClick={() => setShowModal(false)} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition font-bold">✕</button>
+
+                            <form onSubmit={handleSubmit} className="space-y-4 overflow-y-auto p-5 sm:p-6">
+                                <div>
+                                    <label className="mb-1.5 block text-xs font-bold text-slate-700">
+                                        මාතෘකාව · Title
+                                    </label>
+                                    <input
+                                        type="text"
+                                        required
+                                        value={formData.title}
+                                        onChange={(e) =>
+                                            setFormData({ ...formData, title: e.target.value })
+                                        }
+                                        placeholder="e.g. හෙට පන්තියේ විශේෂ දැනුම්දීම"
+                                        className="w-full rounded-xl border border-slate-300 p-2.5 text-sm font-medium text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="mb-1.5 block text-xs font-bold text-slate-700">
+                                        පණිවිඩය · Message
+                                    </label>
+                                    <textarea
+                                        required
+                                        value={formData.message}
+                                        onChange={(e) =>
+                                            setFormData({ ...formData, message: e.target.value })
+                                        }
+                                        placeholder="සිසුන්ට දැනුම් දෙන විස්තරය ලියන්න..."
+                                        className="w-full rounded-xl border border-slate-300 p-2.5 text-sm font-medium text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                                        rows="4"
+                                    />
+                                </div>
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <div>
+                                        <label className="mb-1.5 block text-xs font-bold text-slate-700">
+                                            පන්තිය · Target Class
+                                        </label>
+                                        <select
+                                            value={formData.targetClass}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, targetClass: e.target.value })
+                                            }
+                                            className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm font-medium text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                                        >
+                                            <option value="">All Classes (Broadcast)</option>
+                                            {classesList.map((c) => (
+                                                <option key={c._id} value={c._id}>
+                                                    {c.className}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="mb-1.5 block text-xs font-bold text-slate-700">
+                                            ප්‍රමුඛතාව · Priority
+                                        </label>
+                                        <select
+                                            value={formData.priorityLevel}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, priorityLevel: e.target.value })
+                                            }
+                                            className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm font-medium text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                                        >
+                                            <option value="Low">Info (Low)</option>
+                                            <option value="Normal">Normal</option>
+                                            <option value="High">High Priority</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowModal(false)}
+                                        className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        disabled={sending}
+                                        className="rounded-xl bg-blue-600 px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700 active:scale-95 disabled:bg-slate-300"
+                                    >
+                                        {sending ? 'Sending...' : 'Send Notice'}
+                                    </button>
+                                </div>
+                            </form>
                         </div>
-                        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-                            <div>
-                                <label className="block text-xs font-medium text-gray-700 mb-1">Title</label>
-                                <input type="text" required value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })} className="w-full border rounded-lg p-2.5 text-sm focus:ring-green-500 outline-none focus:ring-2" />
-                            </div>
-                            <div>
-                                <label className="block text-xs font-medium text-gray-700 mb-1">Message</label>
-                                <textarea required value={formData.message} onChange={e => setFormData({ ...formData, message: e.target.value })} className="w-full border rounded-lg p-2.5 text-sm focus:ring-green-500 outline-none focus:ring-2" rows="4"></textarea>
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-xs font-medium text-gray-700 mb-1">Target Class</label>
-                                    <select value={formData.targetClass} onChange={e => setFormData({ ...formData, targetClass: e.target.value })} className="w-full border rounded-lg p-2.5 text-sm focus:ring-green-500 outline-none focus:ring-2 bg-white">
-                                        <option value="">All Classes (Broadcast)</option>
-                                        {classesList.map(c => <option key={c._id} value={c._id}>{c.className}</option>)}
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-medium text-gray-700 mb-1">Priority</label>
-                                    <select value={formData.priorityLevel} onChange={e => setFormData({ ...formData, priorityLevel: e.target.value })} className="w-full border rounded-lg p-2.5 text-sm focus:ring-green-500 outline-none focus:ring-2 bg-white">
-                                        <option value="Low">Low</option>
-                                        <option value="Normal">Normal</option>
-                                        <option value="High">High</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div className="flex justify-end pt-4 border-t space-x-3 mt-6">
-                                <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 bg-gray-100 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-200">Cancel</button>
-                                <button type="submit" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">Send</button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
+                    </div>,
+                    document.body
+                )}
         </div>
     );
 };
