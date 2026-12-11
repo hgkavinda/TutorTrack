@@ -188,14 +188,15 @@ const StudentProfile = () => {
 
     if (loading) {
         return (
-            <div className="animate-fade-in space-y-6">
-                <StudentPageHeader
-                    eyebrow="Student Account"
-                    title="මගේ ගිණුම"
-                    description="තොරතුරු ලබාගනිමින් පවතී..."
-                />
-                <div className="app-card p-12 text-center text-slate-400 font-medium text-sm">
-                    Loading profile information...
+            <div className="animate-pulse space-y-5">
+                <div className="space-y-2">
+                    <div className="h-4 w-32 rounded-lg bg-slate-200/70" />
+                    <div className="h-7 w-44 rounded-xl bg-slate-200/80" />
+                </div>
+                <div className="h-12 w-full sm:w-80 rounded-2xl bg-slate-200/60" />
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+                    <div className="h-[260px] rounded-3xl bg-slate-200/80" />
+                    <div className="h-[320px] rounded-[20px] border border-slate-200/60 bg-white lg:col-span-2" />
                 </div>
             </div>
         );
@@ -252,15 +253,15 @@ const StudentProfile = () => {
                 </div>
             </StudentPageHeader>
 
-            {/* Tab Navigation (Clean 2-col on mobile, inline on desktop) */}
-            <div className="grid grid-cols-2 gap-2 border-b border-slate-200 pb-0 sm:flex">
+            {/* Mobile-First Segmented Tab Switcher */}
+            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-200/65 p-1 sm:inline-grid sm:w-auto">
                 <button
                     type="button"
                     onClick={() => setActiveTab('profile')}
-                    className={`flex items-center justify-center sm:justify-start gap-2 border-b-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+                    className={`flex items-center justify-center gap-2 rounded-xl px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap transition-all active:scale-[0.98] ${
                         activeTab === 'profile'
-                            ? 'border-blue-600 text-blue-700 bg-blue-50/50 rounded-t-xl'
-                            : 'border-transparent text-slate-500 hover:text-slate-800'
+                            ? 'bg-white text-blue-700 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
                     }`}
                 >
                     <Icon name="user" size={16} />
@@ -269,10 +270,10 @@ const StudentProfile = () => {
                 <button
                     type="button"
                     onClick={() => setActiveTab('security')}
-                    className={`flex items-center justify-center sm:justify-start gap-2 border-b-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+                    className={`flex items-center justify-center gap-2 rounded-xl px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap transition-all active:scale-[0.98] ${
                         activeTab === 'security'
-                            ? 'border-blue-600 text-blue-700 bg-blue-50/50 rounded-t-xl'
-                            : 'border-transparent text-slate-500 hover:text-slate-800'
+                            ? 'bg-white text-blue-700 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
                     }`}
                 >
                     <Icon name="settings" size={16} />
@@ -294,7 +295,7 @@ const StudentProfile = () => {
                             {/* Card Header */}
                             <div className="relative flex items-center justify-between gap-2 border-b border-white/10 pb-4">
                                 <div className="flex items-center gap-2.5 min-w-0">
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-xs">
+                                    <div className="flex shrink-0 items-center justify-center rounded-xl bg-white px-1.5 py-0.5 shadow-xs">
                                         <BrandLogo size="sm" />
                                     </div>
                                     <div className="min-w-0">

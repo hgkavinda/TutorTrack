@@ -133,8 +133,8 @@ const StudentAttendance = () => {
                 description="මාසික සහ වාර්ෂික පන්ති පැමිණීමේ වාර්තාව."
             >
                 <div className="grid w-full grid-cols-[106px_1fr] gap-2 sm:flex sm:w-auto sm:items-center">
-                    <div className="flex items-center justify-between gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-2 sm:px-3 sm:py-1.5 shadow-xs">
-                        <span className="text-[11px] sm:text-xs font-semibold text-slate-500">Year:</span>
+                    <div className="flex items-center justify-between gap-1 rounded-xl border border-slate-200/90 bg-white px-2.5 py-2 sm:px-3 sm:py-1.5 shadow-2xs">
+                        <span className="text-[11px] sm:text-xs font-semibold text-slate-400">Year:</span>
                         <select
                             aria-label="Select academic year"
                             value={selectedYear}
@@ -149,8 +149,8 @@ const StudentAttendance = () => {
                         </select>
                     </div>
 
-                    <div className="flex min-w-0 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-2.5 py-2 sm:px-3 sm:py-1.5 shadow-xs">
-                        <span className="shrink-0 text-[11px] sm:text-xs font-semibold text-slate-500">Month:</span>
+                    <div className="flex min-w-0 items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-2.5 py-2 sm:px-3 sm:py-1.5 shadow-2xs">
+                        <span className="shrink-0 text-[11px] sm:text-xs font-semibold text-slate-400">Month:</span>
                         <select
                             aria-label="Select month"
                             value={selectedMonth}
@@ -213,21 +213,36 @@ const StudentAttendance = () => {
                 </div>
             )}
             {!data && !error && (
-                <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500 text-xs font-medium">
-                    Loading attendance records...
+                <div className="animate-pulse space-y-4">
+                    <div className="h-[220px] rounded-[20px] border border-slate-200/60 bg-white p-5 space-y-4">
+                        <div className="h-5 w-44 rounded-lg bg-slate-200/80" />
+                        <div className="flex flex-col sm:flex-row items-center gap-4">
+                            <div className="h-28 w-28 rounded-full bg-slate-100 shrink-0" />
+                            <div className="grid w-full grid-cols-3 gap-2.5">
+                                <div className="h-20 rounded-2xl bg-slate-100" />
+                                <div className="h-20 rounded-2xl bg-slate-100" />
+                                <div className="h-20 rounded-2xl bg-slate-100" />
+                            </div>
+                        </div>
+                    </div>
+                    <div className="h-[200px] rounded-[20px] border border-slate-200/60 bg-white p-5 space-y-3">
+                        <div className="h-5 w-40 rounded-lg bg-slate-200/80" />
+                        <div className="h-14 rounded-2xl bg-slate-100" />
+                        <div className="h-14 rounded-2xl bg-slate-100" />
+                    </div>
                 </div>
             )}
 
             {data && (
                 <>
                     {/* ── 1. Summary Overview Card ── */}
-                    <section className="app-card p-4 sm:p-6 border border-slate-200 bg-white">
-                        <div className="mb-4 sm:mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <section className="app-card p-4 sm:p-6">
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 pb-1">
                             <div>
                                 <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
                                     පැමිණීමේ සාරාංශය · {formatPeriodTitle(selectedYear, selectedMonth)}
                                 </h2>
-                                <p className="text-xs font-semibold text-blue-700">
+                                <p className="text-[11px] sm:text-xs font-semibold text-blue-600">
                                     {enrolledClasses.length === 1
                                         ? enrolledClasses[0].className
                                         : 'Attendance Summary'}
@@ -286,38 +301,38 @@ const StudentAttendance = () => {
 
                                 {/* 3 Compact Side-by-Side Summary Tiles (3-col on mobile AND desktop) */}
                                 <div className="grid w-full flex-1 grid-cols-3 gap-2 sm:gap-3">
-                                    <div className="rounded-xl bg-slate-50 border border-slate-200 px-2 py-3 sm:p-4 text-center">
+                                    <div className="rounded-2xl bg-slate-50/90 border border-slate-200/60 px-2 py-3 sm:p-4 text-center">
                                         <p className="text-xl sm:text-3xl font-black text-slate-900 leading-none">
                                             {totalSessions}
                                         </p>
                                         <p className="mt-1.5 text-[11px] sm:text-xs font-bold text-slate-700 leading-tight">
                                             මුළු දින
                                         </p>
-                                        <p className="text-[10px] sm:text-[11px] font-medium text-slate-500">
+                                        <p className="text-[10px] sm:text-[11px] font-medium text-slate-400">
                                             Total Days
                                         </p>
                                     </div>
 
-                                    <div className="rounded-xl bg-emerald-50/80 border border-emerald-200 px-2 py-3 sm:p-4 text-center">
+                                    <div className="rounded-2xl bg-emerald-50/75 border border-emerald-200/70 px-2 py-3 sm:p-4 text-center">
                                         <p className="text-xl sm:text-3xl font-black text-emerald-700 leading-none">
                                             {presentCount}
                                         </p>
                                         <p className="mt-1.5 text-[11px] sm:text-xs font-bold text-emerald-800 leading-tight">
                                             පැමිණි
                                         </p>
-                                        <p className="text-[10px] sm:text-[11px] font-medium text-emerald-700/80">
+                                        <p className="text-[10px] sm:text-[11px] font-medium text-emerald-700/75">
                                             Present
                                         </p>
                                     </div>
 
-                                    <div className="rounded-xl bg-rose-50/80 border border-rose-200 px-2 py-3 sm:p-4 text-center">
+                                    <div className="rounded-2xl bg-rose-50/75 border border-rose-200/70 px-2 py-3 sm:p-4 text-center">
                                         <p className="text-xl sm:text-3xl font-black text-rose-700 leading-none">
                                             {absentCount}
                                         </p>
                                         <p className="mt-1.5 text-[11px] sm:text-xs font-bold text-rose-800 leading-tight">
                                             නොපැමිණි
                                         </p>
-                                        <p className="text-[10px] sm:text-[11px] font-medium text-rose-700/80">
+                                        <p className="text-[10px] sm:text-[11px] font-medium text-rose-700/75">
                                             Absent
                                         </p>
                                     </div>
@@ -328,24 +343,24 @@ const StudentAttendance = () => {
 
                     {/* ── 2. Direct Session List (Only rendered when there are sessions, zero duplicate headers) ── */}
                     {totalSessions > 0 && (
-                        <section className="app-card p-4 sm:p-6 space-y-3.5 sm:space-y-4 border border-slate-200 bg-white">
-                            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <section className="app-card p-4 sm:p-6 space-y-3.5 sm:space-y-4">
+                            <div className="flex items-center justify-between pb-1">
                                 <div>
                                     <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
                                         පන්ති පැවැත්වූ දිනයන්
                                     </h2>
-                                    <p className="text-xs font-semibold text-blue-700">
+                                    <p className="text-[11px] sm:text-xs font-semibold text-blue-600">
                                         Class Session Log
                                     </p>
                                 </div>
                                 {totalPages > 1 && (
-                                    <span className="text-xs font-semibold text-slate-500">
+                                    <span className="text-xs font-semibold text-slate-400">
                                         Page {safePage} of {totalPages}
                                     </span>
                                 )}
                             </div>
 
-                            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white divide-y divide-slate-100 shadow-xs">
+                            <div className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white divide-y divide-slate-100">
                                 {visibleRecords.map((record) => {
                                     const recordDate = new Date(record.date);
                                     const isPresent = record.status === 'Present';

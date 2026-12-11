@@ -2,7 +2,6 @@ import { useState, useContext, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContextValue';
 import api from '../api/client';
-import BrandLogo from '../components/BrandLogo';
 
 const toWhatsAppDigits = (raw) => {
     if (!raw) return '';
@@ -111,22 +110,30 @@ const Login = () => {
     return (
         <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#edf2fb] via-[#f6f8fc] to-[#e8eeff] px-4 py-8">
             {/* Main Login Card */}
-            <div className="relative z-10 w-full max-w-[420px] overflow-hidden rounded-[28px] border border-slate-200/80 bg-white/95 shadow-[0_24px_64px_-12px_rgba(15,23,42,0.11)] backdrop-blur-xl">
-                {/* Top Brand Accent Line */}
-                <div className="h-1.5 w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-600" />
+            <div className="relative z-10 w-full max-w-[420px] overflow-hidden rounded-[28px] border border-slate-200/50 bg-white shadow-[0_20px_50px_-16px_rgba(15,23,42,0.08),0_1px_3px_rgba(15,23,42,0.03)]">
+                {/* Subtle Top Brand Accent */}
+                <div className="h-[2.5px] w-full bg-gradient-to-r from-blue-500/60 via-indigo-500/75 to-blue-500/60" />
 
                 <div className="p-6 sm:p-8">
-                    <div className="text-center mb-7">
-                        <BrandLogo size="xl" className="mx-auto mb-3.5" />
-                        <span className="inline-flex items-center rounded-full border border-blue-200/80 bg-blue-50/80 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-blue-700">
+                    <div className="text-center mb-6">
+                        <div className="mx-auto mb-3 h-[142px] w-[200px] overflow-hidden">
+                            <video
+                                src="/logo-animation.mp4"
+                                poster="/hgk-mathematics-monogram.png"
+                                autoPlay
+                                loop
+                                muted
+                                playsInline
+                                aria-label="HGK Maths animated logo"
+                                className="h-full w-full object-cover object-[50%_52%] pointer-events-none select-none mix-blend-multiply"
+                            />
+                        </div>
+                        <span className="inline-flex items-center rounded-full border border-blue-200/60 bg-blue-50/70 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-blue-700">
                             Grade 6 – 11 · Mathematics
                         </span>
-                        <h1 className="mt-2.5 text-2xl sm:text-[27px] font-extrabold tracking-tight text-slate-900 leading-tight">
+                        <h1 className="mt-2.5 text-2xl sm:text-[26px] font-extrabold tracking-tight text-slate-900 leading-tight">
                             Maths By HG Kavinda
                         </h1>
-                        <p className="mt-1 text-xs sm:text-sm font-semibold text-slate-500">
-                            ශිෂ්‍ය ඉගෙනුම් ද්වාරය · Learning Portal
-                        </p>
                     </div>
 
                     {error && (
@@ -153,7 +160,7 @@ const Login = () => {
                                     value={identifier}
                                     onChange={(e) => setIdentifier(e.target.value)}
                                     required
-                                    className="w-full rounded-xl border border-slate-300 bg-slate-50/70 pl-10 pr-4 py-3 text-sm font-semibold text-slate-900 placeholder-slate-400 outline-none transition-all focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-500/15"
+                                    className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-10 pr-4 py-3 text-sm font-semibold text-slate-900 placeholder-slate-400 outline-none transition-all focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
                                     placeholder="e.g. STU001"
                                 />
                             </div>
@@ -186,7 +193,7 @@ const Login = () => {
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     required
-                                    className="w-full rounded-xl border border-slate-300 bg-slate-50/70 pl-10 pr-11 py-3 text-sm font-semibold text-slate-900 placeholder-slate-400 outline-none transition-all focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-500/15"
+                                    className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-10 pr-11 py-3 text-sm font-semibold text-slate-900 placeholder-slate-400 outline-none transition-all focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
                                     placeholder="••••••••"
                                 />
                                 <button
@@ -236,7 +243,7 @@ const Login = () => {
                     onClick={() => setForgotOpen(false)}
                 >
                     <div
-                        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+                        className="w-full max-w-md overflow-hidden rounded-[24px] border border-slate-200/60 bg-white p-6 shadow-[0_24px_60px_-16px_rgba(15,23,42,0.18)]"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3.5">
@@ -315,7 +322,7 @@ const Login = () => {
                                             }
                                         }}
                                         placeholder="උදා: STU001"
-                                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono font-bold text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                                        className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm font-mono font-bold text-slate-900 transition-all focus:bg-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
                                     />
                                     {resetError && (
                                         <p className="mt-1.5 text-xs font-bold text-rose-600">{resetError}</p>

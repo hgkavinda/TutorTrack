@@ -264,8 +264,9 @@ const StudentDalisa = () => {
             correct > prevBest.correct ||
             (correct === prevBest.correct && finalSeconds < prevBest.timeSeconds);
 
+        const completedAt = new Date().toISOString();
         const entry = {
-            id: Date.now(),
+            id: completedAt,
             modeId,
             modeLabel: currentMode.label,
             size,
@@ -273,7 +274,7 @@ const StudentDalisa = () => {
             total: totalCells,
             percentage,
             timeSeconds: finalSeconds,
-            date: new Date().toISOString(),
+            date: completedAt,
         };
 
         const updatedStats = {

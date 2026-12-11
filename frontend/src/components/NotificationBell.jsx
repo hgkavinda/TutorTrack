@@ -59,7 +59,9 @@ const NotificationBell = () => {
         setReadIds(updated);
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-        } catch {}
+        } catch {
+            // Ignore storage quota errors
+        }
     };
 
     const handleItemClick = (id) => {
@@ -68,7 +70,9 @@ const NotificationBell = () => {
             setReadIds(updated);
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-            } catch {}
+            } catch {
+                // Ignore storage quota errors
+            }
         }
     };
 

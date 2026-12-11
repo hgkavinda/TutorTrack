@@ -2,6 +2,8 @@ const express = require("express");
 const dotenv = require("dotenv");
 const cors = require("cors");
 const morgan = require("morgan");
+const helmet = require("helmet");
+const { rateLimit } = require("express-rate-limit");
 
 // Load routes
 const authRoutes = require('./routes/auth');
@@ -22,15 +24,70 @@ const connectDB = require("./config/db");
 
 const app = express();
 
-// middleware
+// Trust first reverse proxy (Render, Railway, Cloudflare, etc.) for accurate IP rate limiting
+app.set("trust proxy", 1);
+
+// Security HTTP headers
+app.use(helmet());
+
+// CORS allowlist: lock to FRONTEND_URL in production, allow localhost in development
+const allowedOrigins = (process.env.FRONTEND_URL || "")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+
+const isDev = process.env.NODE_ENV !== "production";
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow server-to-server, health checks, or curl requests with no Origin header
+      if (!origin) return callback(null, true);
+      const normalized = origin.replace(/\/+$/, "");
+
+      if (allowedOrigins.includes(normalized)) {
+        return callback(null, true);
+      }
+
+      if (
+        isDev &&
+        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalized)
+      ) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Not allowed by CORS"));
+    },
+    credentials: true,
+  })
+);
+
+// General API rate limiter to prevent abuse/flooding
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: "Too many requests. Please try again in a few minutes.",
+  },
+});
+
+app.use("/api", apiLimiter);
+
+// Body parsers
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-app.use(cors());
-app.use(morgan("dev"));
+app.use(morgan(isDev ? "dev" : "combined"));
 
-// test route
+// Health check & root routes
 app.get("/", (req, res) => {
   res.send("TutorTrack API Running");
+});
+
+app.get("/api/health", (req, res) => {
+  res.status(200).json({ success: true, status: "ok" });
 });
 
 // Mount routers

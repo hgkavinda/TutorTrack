@@ -1,45 +1,39 @@
 const TeacherHeroBanner = () => {
     return (
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-900 text-white shadow-md border border-blue-600/50 p-4 sm:p-6">
-            {/* Background ambient highlights */}
-            <div className="pointer-events-none absolute -left-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
-            <div className="pointer-events-none absolute right-0 -bottom-10 h-40 w-40 rounded-full bg-cyan-400/10 blur-2xl" />
+        <div className="relative overflow-hidden rounded-[22px] border border-blue-200/75 bg-gradient-to-br from-[#e6efff] via-[#eff4ff] to-[#e2e9ff] shadow-[0_10px_28px_-10px_rgba(37,99,235,0.16),0_1px_3px_rgba(15,23,42,0.03)]">
+            {/* Subtle brand accents */}
+            <div className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-blue-600 via-indigo-500 to-blue-500" />
+            <div className="pointer-events-none absolute -left-14 -top-14 h-44 w-44 rounded-full bg-white/60 blur-2xl" />
+            <div className="pointer-events-none absolute right-6 -bottom-16 h-40 w-40 rounded-full bg-indigo-200/35 blur-3xl" />
 
-            <div className="relative flex items-center gap-4 sm:gap-6">
-                {/* Teacher photo */}
-                <div className="relative shrink-0">
-                    <img
-                        src="/teacher-photo.jpg"
-                        alt="HG Kavinda"
-                        className="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl object-cover object-top shadow-md ring-2 ring-white/40"
-                    />
-                </div>
-
-                {/* Teacher Details */}
-                <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white/20 px-2 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] text-blue-100">
-                            <span className="font-semibold">ඔබේ ගුරුතුමා</span>
-                            <span className="opacity-70">·</span>
-                            <span className="font-bold uppercase tracking-wide">Your Teacher</span>
+            <div className="relative flex items-stretch justify-between gap-2">
+                {/* Left: Teacher Brand Details */}
+                <div className="flex min-w-0 flex-1 flex-col justify-center py-4 pl-5 pr-1 sm:py-6 sm:pl-7 sm:pr-4">
+                    <div>
+                        <span className="inline-flex items-center rounded-full border border-blue-200/80 bg-white/85 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-blue-700 shadow-2xs backdrop-blur-xs">
+                            Grade 6 – 11
                         </span>
                     </div>
 
-                    <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white leading-tight truncate">
+                    <h2 className="mt-2 text-[22px] sm:text-3xl font-extrabold tracking-tight text-slate-900 leading-tight truncate">
                         HG Kavinda
                     </h2>
-                    <p className="text-sm sm:text-base font-semibold text-blue-200 mt-0.5 leading-snug">
+                    <p className="mt-0.5 text-xs sm:text-sm font-bold text-blue-700 leading-snug">
                         ගණිතය · Mathematics
                     </p>
 
-                    <div className="flex flex-wrap items-center gap-2 mt-2">
-                        <span className="rounded-lg bg-white/20 border border-white/25 px-2.5 py-0.5 text-xs font-bold text-white shadow-xs">
-                            Grade 6 – 11
-                        </span>
-                        <span className="text-xs font-medium text-blue-100 hidden sm:inline">
-                            Smart ලෙස ඉගෙන ගන්න · Learn Smarter
-                        </span>
-                    </div>
+                    <p className="mt-2.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500/80">
+                        Think · Solve · Achieve
+                    </p>
+                </div>
+
+                {/* Right: Seamless Studio Cutout Portrait */}
+                <div className="relative flex h-[148px] w-[134px] sm:h-[178px] sm:w-[172px] shrink-0 self-end items-end justify-end pr-1 sm:pr-4 pt-2 overflow-hidden">
+                    <img
+                        src="/teacher-photo.jpg"
+                        alt="HG Kavinda"
+                        className="h-full w-full object-cover object-top mix-blend-multiply select-none pointer-events-none"
+                    />
                 </div>
             </div>
         </div>

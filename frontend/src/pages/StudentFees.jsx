@@ -80,8 +80,8 @@ const StudentFees = () => {
                 title="පන්ති ගාස්තු"
                 description="මාසික පන්ති ගාස්තු තත්ත්වය සහ ගෙවීම් ඉතිහාසය."
             >
-                <div className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-1.5 shadow-xs">
-                    <span className="text-xs font-semibold text-slate-500">වර්ෂය · Year:</span>
+                <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200/90 bg-white px-3 py-1.5 shadow-2xs">
+                    <span className="text-xs font-semibold text-slate-400">වර්ෂය · Year:</span>
                     <select
                         aria-label="Select academic year"
                         value={year}
@@ -106,8 +106,16 @@ const StudentFees = () => {
                 </div>
             )}
             {!data && !error && (
-                <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500 text-xs font-medium">
-                    Loading class fees...
+                <div className="animate-pulse space-y-4">
+                    <div className="h-[104px] rounded-[20px] border border-slate-200/60 bg-white p-5 space-y-3">
+                        <div className="h-5 w-48 rounded-lg bg-slate-200/80" />
+                        <div className="h-4 w-36 rounded-lg bg-slate-100" />
+                    </div>
+                    <div className="h-[220px] rounded-[20px] border border-slate-200/60 bg-white p-5 space-y-3">
+                        <div className="h-5 w-40 rounded-lg bg-slate-200/80" />
+                        <div className="h-16 rounded-2xl bg-slate-100" />
+                        <div className="h-16 rounded-2xl bg-slate-100" />
+                    </div>
                 </div>
             )}
 
@@ -115,12 +123,12 @@ const StudentFees = () => {
                 <>
                     {/* ── 1. Polite Monthly Fee Status (Current / Active months only — zero future bills) ── */}
                     {activeUnpaid.length > 0 ? (
-                        <section className="app-card p-4 sm:p-6 space-y-3.5 border border-slate-200 bg-white">
-                            <div className="border-b border-slate-100 pb-3">
+                        <section className="app-card p-4 sm:p-6 space-y-3.5">
+                            <div className="pb-1">
                                 <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
                                     මාසික පන්ති ගාස්තු තත්ත්වය
                                 </h2>
-                                <p className="text-xs font-semibold text-blue-700">
+                                <p className="text-[11px] sm:text-xs font-semibold text-blue-600">
                                     Monthly Fee Status
                                 </p>
                             </div>
@@ -212,18 +220,18 @@ const StudentFees = () => {
                     )}
 
                     {/* ── 2. Settled Payment History ── */}
-                    <section className="app-card p-4 sm:p-6 space-y-3.5 sm:space-y-4 border border-slate-200 bg-white">
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <section className="app-card p-4 sm:p-6 space-y-3.5 sm:space-y-4">
+                        <div className="flex items-center justify-between pb-1">
                             <div>
                                 <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
                                     පසුගිය ගෙවීම් ඉතිහාසය
                                 </h2>
-                                <p className="text-xs font-semibold text-blue-700">
+                                <p className="text-[11px] sm:text-xs font-semibold text-blue-600">
                                     Payment History
                                 </p>
                             </div>
                             {totalPages > 1 && (
-                                <span className="text-xs font-semibold text-slate-500">
+                                <span className="text-xs font-semibold text-slate-400">
                                     Page {safePage} of {totalPages}
                                 </span>
                             )}
@@ -231,7 +239,7 @@ const StudentFees = () => {
 
                         {visibleHistory.length > 0 ? (
                             <>
-                                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white divide-y divide-slate-100 shadow-xs">
+                                <div className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white divide-y divide-slate-100">
                                     {visibleHistory.map((invoice) => {
                                         const isPaid = invoice.status === 'Paid';
                                         return (

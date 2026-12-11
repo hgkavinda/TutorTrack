@@ -1,19 +1,26 @@
 const BrandLogo = ({ size = 'md', className = '' }) => {
     const sizeMap = {
-        sm: 'h-8 w-8',
-        md: 'h-11 w-11 sm:h-12 sm:w-12',
-        lg: 'h-14 w-14',
-        xl: 'h-20 w-20',
+        sm: 'h-9 w-[54px]',
+        md: 'h-11 w-[64px] sm:h-12 sm:w-[70px]',
+        lg: 'h-14 w-[84px]',
+        xl: 'h-[142px] w-[200px]',
     };
 
     const containerSize = sizeMap[size] || sizeMap.md;
 
     return (
-        <div className={`relative flex ${containerSize} shrink-0 items-center justify-center ${className}`}>
-            <img
-                src="/hgk-mathematics-monogram.png"
-                alt="HGK Mathematics"
-                className="h-full w-full object-contain select-none transition-transform hover:scale-105"
+        <div
+            className={`relative flex ${containerSize} shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white ${className}`}
+        >
+            <video
+                src="/logo-animation.mp4"
+                poster="/hgk-mathematics-monogram.png"
+                autoPlay
+                loop
+                muted
+                playsInline
+                aria-label="HGK Maths logo"
+                className="h-full w-full object-cover object-[50%_52%] pointer-events-none select-none mix-blend-multiply"
             />
         </div>
     );

@@ -1,8 +1,10 @@
 import axios from 'axios';
 
+const apiBaseUrl = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+
 // Default config
 const instance = axios.create({
-    baseURL: '/api',
+    baseURL: apiBaseUrl,
 });
 
 // Add a request interceptor to attach JWT token
