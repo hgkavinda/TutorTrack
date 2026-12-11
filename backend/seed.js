@@ -1,9 +1,27 @@
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const dns = require('dns');
+const crypto = require('crypto');
 
 // Load env vars
 dotenv.config();
+
+if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PROD_SEED !== 'true') {
+    console.error('Refusing to run seed.js in production. Set ALLOW_PROD_SEED=true to override.');
+    process.exit(1);
+}
+
+const isDestroy = process.argv[2] === '-d';
+const seedTeacherEmail = (process.env.SEED_TEACHER_EMAIL || '').trim().toLowerCase();
+const seedTeacherPassword = process.env.SEED_TEACHER_PASSWORD || '';
+
+if (!isDestroy && (!seedTeacherEmail || !seedTeacherPassword)) {
+    console.error('Missing required env vars: SEED_TEACHER_EMAIL and SEED_TEACHER_PASSWORD must be set.');
+    process.exit(1);
+}
+
+const getSeedStudentPassword = () =>
+    process.env.SEED_STUDENT_PASSWORD || `${crypto.randomBytes(6).toString('base64url')}A1!`;
 
 // Some Windows/network DNS resolvers refuse SRV queries used by mongodb+srv.
 dns.setServers(
@@ -53,8 +71,8 @@ const importData = async () => {
         // Create Admin Teacher
         const teacher = await Teacher.create({
             name: 'Admin Teacher',
-            email: 'teacher@tutortrack.com',
-            password: '12345678', // Will be hashed by pre-save middleware
+            email: seedTeacherEmail,
+            password: seedTeacherPassword, // Will be hashed by pre-save middleware
             phoneNumber: '+1234567890',
         });
 
@@ -102,7 +120,7 @@ const importData = async () => {
             address: '123 Main St, City',
             grade: '10',
             academicYear: new Date().getFullYear(),
-            password: 'TempPass001!',
+            password: getSeedStudentPassword(),
         });
 
         const student2 = await Student.create({
@@ -115,7 +133,7 @@ const importData = async () => {
             address: '456 Oak Ave, City',
             grade: '11',
             academicYear: new Date().getFullYear(),
-            password: 'TempPass002!',
+            password: getSeedStudentPassword(),
         });
 
         console.log('Students Seed Created.');

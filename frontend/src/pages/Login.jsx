@@ -124,6 +124,7 @@ const Login = () => {
                                 loop
                                 muted
                                 playsInline
+                                preload="metadata"
                                 aria-label="HGK Maths animated logo"
                                 className="h-full w-full object-cover object-[50%_52%] pointer-events-none select-none mix-blend-multiply"
                             />
@@ -257,6 +258,7 @@ const Login = () => {
                             </div>
                             <button
                                 type="button"
+                                aria-label="Close password recovery modal"
                                 onClick={() => setForgotOpen(false)}
                                 className="rounded-xl border border-slate-200 p-1.5 text-xs font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-800"
                             >

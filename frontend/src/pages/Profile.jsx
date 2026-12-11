@@ -18,7 +18,7 @@ const formatPhoneInput = (raw) => {
 };
 
 const Profile = () => {
-    const { user, setUser } = useContext(AuthContext);
+    const { user, setUser, setToken } = useContext(AuthContext);
     const fileInputRef = useRef(null);
 
     // Profile Details State
@@ -106,8 +106,8 @@ const Profile = () => {
         e.preventDefault();
         setPasswordMsg({ text: '', type: '' });
 
-        if (newPassword.length < 6) {
-            setPasswordMsg({ text: 'New password must be at least 6 characters long.', type: 'error' });
+        if (newPassword.length < 8) {
+            setPasswordMsg({ text: 'New password must be at least 8 characters long.', type: 'error' });
             return;
         }
 
@@ -119,10 +119,15 @@ const Profile = () => {
         setPasswordLoading(true);
 
         try {
-            await api.put('/auth/change-password', {
+            const res = await api.put('/auth/change-password', {
                 currentPassword,
                 newPassword,
             });
+
+            if (res.data?.token) {
+                localStorage.setItem('token', res.data.token);
+                if (setToken) setToken(res.data.token);
+            }
 
             setPasswordMsg({ text: 'Password updated successfully.', type: 'success' });
             setCurrentPassword('');
@@ -367,10 +372,10 @@ const Profile = () => {
                                             type={showNewPassword ? 'text' : 'password'}
                                             value={newPassword}
                                             onChange={(e) => setNewPassword(e.target.value)}
-                                            placeholder="Min. 6 characters"
+                                            placeholder="Min. 8 characters"
                                             className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 pr-14 text-sm font-medium text-slate-900 transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                                             required
-                                            minLength={6}
+                                            minLength={8}
                                         />
                                         <button
                                             type="button"
@@ -393,7 +398,7 @@ const Profile = () => {
                                         placeholder="Re-enter new password"
                                         className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium text-slate-900 transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                                         required
-                                        minLength={6}
+                                        minLength={8}
                                     />
                                 </div>
                             </div>

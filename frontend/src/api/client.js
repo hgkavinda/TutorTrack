@@ -27,10 +27,21 @@ instance.interceptors.response.use(
         return response;
     },
     (error) => {
-        // If 401 Unauthorized, maybe logout the user by clearing localStorage
         if (error.response && error.response.status === 401) {
-            localStorage.removeItem('token');
-            // window.location = '/login'; // Optional: Redirect if unauthorized
+            const requestUrl = String(error.config?.url || '');
+            const isAuthCredentialCheck =
+                requestUrl.includes('/auth/login') ||
+                requestUrl.includes('/auth/student/login') ||
+                requestUrl.includes('/auth/change-password') ||
+                requestUrl.includes('/auth/student/change-password');
+
+            if (!isAuthCredentialCheck) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('authRole');
+                if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+                    window.location.replace('/login');
+                }
+            }
         }
         return Promise.reject(error);
     }

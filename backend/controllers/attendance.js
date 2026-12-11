@@ -63,27 +63,40 @@ exports.getAttendanceByStudent = asyncHandler(async (req, res, next) => {
     });
 });
 
+const ALLOWED_CREATE_FIELDS = ['session', 'student', 'assignedClass', 'date', 'status', 'note'];
+const ALLOWED_UPDATE_FIELDS = ['status', 'note', 'date'];
+
+const pickFields = (source, allowed) => {
+    const result = {};
+    allowed.forEach((field) => {
+        if (source && source[field] !== undefined) {
+            result[field] = source[field];
+        }
+    });
+    return result;
+};
+
 // @desc    Create/Mark attendance (Bulk or Single)
 // @route   POST /api/attendance
 // @access  Private
-exports.markAttendance = asyncHandler(async (req, res, next) => {
+exports.markAttendance = asyncHandler(async (req, res) => {
     // Check if bulk array
     if (Array.isArray(req.body)) {
-        const records = req.body.map(record => ({
-            ...record,
-            markedBy: req.user.id
+        const records = req.body.map((record) => ({
+            ...pickFields(record, ALLOWED_CREATE_FIELDS),
+            markedBy: req.user.id,
         }));
 
-        // Using insertMany, we might catch duplicate key errors depending on how it's handled.
-        // In production, we'd loop or use bulkWrite to handle upserts nicely.
-        // For simplicity, we just insert. If it crashes, the index prevents duplicates.
         const attendances = await Attendance.insertMany(records);
         return res.status(201).json({ success: true, count: attendances.length, data: attendances });
     }
 
     // Single attendance
-    req.body.markedBy = req.user.id;
-    const attendance = await Attendance.create(req.body);
+    const payload = {
+        ...pickFields(req.body, ALLOWED_CREATE_FIELDS),
+        markedBy: req.user.id,
+    };
+    const attendance = await Attendance.create(payload);
 
     res.status(201).json({
         success: true,
@@ -94,8 +107,9 @@ exports.markAttendance = asyncHandler(async (req, res, next) => {
 // @desc    Update single attendance record
 // @route   PUT /api/attendance/:id
 // @access  Private
-exports.updateAttendance = asyncHandler(async (req, res, next) => {
-    const attendance = await Attendance.findByIdAndUpdate(req.params.id, req.body, {
+exports.updateAttendance = asyncHandler(async (req, res) => {
+    const updates = pickFields(req.body, ALLOWED_UPDATE_FIELDS);
+    const attendance = await Attendance.findByIdAndUpdate(req.params.id, updates, {
         new: true,
         runValidators: true,
     });

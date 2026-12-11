@@ -316,12 +316,15 @@ const StudentProfile = () => {
                                         disabled={photoLoading}
                                         onClick={handleAvatarTrigger}
                                         title="Profile photo"
-                                        className="group relative flex h-16 w-16 sm:h-[72px] sm:w-[72px] items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-500 text-lg sm:text-xl font-black text-white shadow-md border-2 border-white/25 transition hover:border-white/60 focus:outline-none disabled:opacity-60"
+                                        aria-label="Change profile photo"
+                                        className="group relative flex h-16 w-16 sm:h-[72px] sm:w-[72px] items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-500 text-lg sm:text-xl font-black text-white shadow-md border-2 border-white/25 transition hover:border-white/60 disabled:opacity-60"
                                     >
                                         {student.profilePhoto ? (
                                             <img
                                                 src={student.profilePhoto}
                                                 alt={student.fullName}
+                                                loading="lazy"
+                                                decoding="async"
                                                 className="h-full w-full object-cover"
                                             />
                                         ) : (

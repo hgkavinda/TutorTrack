@@ -51,7 +51,11 @@ export const AuthProvider = ({ children }) => {
     };
 
     const changeStudentPassword = async (currentPassword, newPassword) => {
-        await api.put('/auth/student/change-password', { currentPassword, newPassword });
+        const response = await api.put('/auth/student/change-password', { currentPassword, newPassword });
+        if (response.data?.token) {
+            localStorage.setItem('token', response.data.token);
+            setToken(response.data.token);
+        }
         setUser((currentUser) => ({ ...currentUser, mustChangePassword: false }));
     };
 
@@ -65,6 +69,7 @@ export const AuthProvider = ({ children }) => {
             user,
             setUser,
             token,
+            setToken,
             role,
             loading,
             login,

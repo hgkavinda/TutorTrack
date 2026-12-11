@@ -1,6 +1,9 @@
 const mongoose = require("mongoose");
 const dns = require("dns");
 
+// Strip MongoDB query operators (e.g. $gt, $ne) from filter objects to prevent NoSQL injection
+mongoose.set("sanitizeFilter", true);
+
 // Some Windows/network DNS resolvers refuse SRV queries used by mongodb+srv.
 // Allow the DNS servers to be overridden with MONGO_DNS_SERVERS when needed.
 dns.setServers(

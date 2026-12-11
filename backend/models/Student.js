@@ -69,6 +69,9 @@ const StudentSchema = new mongoose.Schema(
             minlength: 8,
             select: false,
         },
+        passwordChangedAt: {
+            type: Date,
+        },
         mustChangePassword: {
             type: Boolean,
             default: true,
@@ -101,6 +104,7 @@ StudentSchema.pre('save', async function () {
 
     const salt = await bcrypt.genSalt(10);
     this.password = await bcrypt.hash(this.password, salt);
+    this.passwordChangedAt = new Date(Date.now() - 1000);
 });
 
 StudentSchema.methods.matchPassword = async function (enteredPassword) {

@@ -24,6 +24,11 @@ body {
 
 * { box-sizing: border-box; }
 
+:is(a, button, [role="button"], input, select, textarea):focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
 input, select, textarea {
   border-color: #dbe3f0 !important;
   color: #172033;

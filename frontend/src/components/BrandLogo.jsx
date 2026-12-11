@@ -19,6 +19,7 @@ const BrandLogo = ({ size = 'md', className = '' }) => {
                 loop
                 muted
                 playsInline
+                preload="metadata"
                 aria-label="HGK Maths logo"
                 className="h-full w-full object-cover object-[50%_52%] pointer-events-none select-none mix-blend-multiply"
             />

@@ -1,6 +1,19 @@
 const dotenv = require('dotenv');
 dotenv.config();
 
+if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PROD_SEED !== 'true') {
+    console.error('Refusing to run seed_complete.js in production. Set ALLOW_PROD_SEED=true to override.');
+    process.exit(1);
+}
+
+const seedTeacherEmail = (process.env.SEED_TEACHER_EMAIL || '').trim().toLowerCase();
+const seedTeacherPassword = process.env.SEED_TEACHER_PASSWORD || '';
+
+if (!seedTeacherEmail || !seedTeacherPassword) {
+    console.error('Missing required env vars: SEED_TEACHER_EMAIL and SEED_TEACHER_PASSWORD must be set.');
+    process.exit(1);
+}
+
 const connectDB = require('./config/db');
 
 // Load models
@@ -22,12 +35,12 @@ async function seedCompleteData() {
         console.log('Connected to MongoDB Atlas');
 
         // Check if teacher exists or create
-        let teacher = await Teacher.findOne({ email: 'teacher@tutortrack.com' });
+        let teacher = await Teacher.findOne({ email: seedTeacherEmail });
         if (!teacher) {
             teacher = await Teacher.create({
                 name: 'Sir HG Kavinda',
-                email: 'teacher@tutortrack.com',
-                password: 'password123',
+                email: seedTeacherEmail,
+                password: seedTeacherPassword,
                 phoneNumber: '+94771234567',
                 profilePhoto: '/teacher-photo.jpg'
             });

@@ -202,9 +202,17 @@ exports.createStudent = asyncHandler(async (req, res) => {
     }
 
     const temporaryPassword = crypto.randomBytes(9).toString('base64url');
-    const studentData = { ...req.body };
-    delete studentData.assignedClasses;
-    delete studentData.assignedClass;
+    const allowedCreateFields = [
+        'fullName', 'studentId', 'gender', 'dateOfBirth', 'parentName',
+        'parentPhone', 'email', 'address', 'joinedDate', 'academicYear',
+        'status', 'profilePhoto',
+    ];
+    const studentData = {};
+    allowedCreateFields.forEach((field) => {
+        if (req.body[field] !== undefined) {
+            studentData[field] = req.body[field];
+        }
+    });
 
     const student = await Student.create({
         ...studentData,

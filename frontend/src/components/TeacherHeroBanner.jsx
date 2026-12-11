@@ -27,13 +27,17 @@ const TeacherHeroBanner = () => {
                     </p>
                 </div>
 
-                {/* Right: Seamless Studio Cutout Portrait */}
+                {/* Right: Seamless Studio Cutout Portrait (WebP with JPG fallback) */}
                 <div className="relative flex h-[148px] w-[134px] sm:h-[178px] sm:w-[172px] shrink-0 self-end items-end justify-end pr-1 sm:pr-4 pt-2 overflow-hidden">
-                    <img
-                        src="/teacher-photo.jpg"
-                        alt="HG Kavinda"
-                        className="h-full w-full object-cover object-top mix-blend-multiply select-none pointer-events-none"
-                    />
+                    <picture className="h-full w-full">
+                        <source srcSet="/teacher-photo.webp" type="image/webp" />
+                        <img
+                            src="/teacher-photo.jpg"
+                            alt="HG Kavinda — Mathematics Teacher"
+                            decoding="async"
+                            className="h-full w-full object-cover object-top mix-blend-multiply select-none pointer-events-none"
+                        />
+                    </picture>
                 </div>
             </div>
         </div>

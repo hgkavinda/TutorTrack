@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import api from '../api/client';
 import StudentProfileModal from '../components/StudentProfileModal';
+import StudentAvatar from '../components/Students/StudentAvatar';
 
 const currentYear = new Date().getFullYear();
 const PAGE_SIZE = 10;
@@ -54,23 +55,6 @@ const formatTelHref = (rawPhone) => {
     const digits = String(rawPhone || '').replace(/[^\d+]/g, '');
     if (!digits || DUMMY_PHONES.includes(digits.replace(/\D/g, ''))) return '';
     return `tel:${digits}`;
-};
-
-const StudentAvatar = ({ student }) => {
-    if (student?.profilePhoto) {
-        return (
-            <img
-                src={student.profilePhoto}
-                alt={student.fullName}
-                className="h-10 w-10 shrink-0 rounded-full border border-blue-200 object-cover shadow-2xs"
-            />
-        );
-    }
-    return (
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-sm font-extrabold text-blue-700">
-            {student?.fullName?.charAt(0)?.toUpperCase() || 'S'}
-        </div>
-    );
 };
 
 const Students = () => {
@@ -579,6 +563,7 @@ const Students = () => {
                                 </div>
                                 <button
                                     type="button"
+                                    aria-label="Close student modal"
                                     onClick={() => setShowModal(false)}
                                     className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 font-bold"
                                 >

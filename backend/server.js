@@ -77,8 +77,8 @@ const apiLimiter = rateLimit({
 app.use("/api", apiLimiter);
 
 // Body parsers
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(morgan(isDev ? "dev" : "combined"));
 
 // Health check & root routes

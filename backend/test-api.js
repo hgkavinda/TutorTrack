@@ -1,16 +1,27 @@
 const axios = require('axios');
+const dotenv = require('dotenv');
+
+dotenv.config();
+
+const testEmail = (process.env.TEST_TEACHER_EMAIL || '').trim().toLowerCase();
+const testPassword = process.env.TEST_TEACHER_PASSWORD || '';
+
+if (!testEmail || !testPassword) {
+    console.error('Missing required env vars: TEST_TEACHER_EMAIL and TEST_TEACHER_PASSWORD must be set.');
+    process.exit(1);
+}
 
 const testApi = async () => {
     try {
         console.log('--- Starting API Testing ---');
 
-        const API_URL = 'http://localhost:5000/api';
+        const API_URL = process.env.TEST_API_URL || 'http://localhost:5000/api';
 
         // 1. Auth Login
         console.log('Testing /api/auth/login...');
         const loginRes = await axios.post(`${API_URL}/auth/login`, {
-            email: 'teacher@tutortrack.com',
-            password: '12345678'
+            email: testEmail,
+            password: testPassword,
         });
 
         const token = loginRes.data.token;

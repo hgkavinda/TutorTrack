@@ -32,6 +32,9 @@ exports.protect = asyncHandler(async (req, res, next) => {
         if (!req.user) {
             return res.status(401).json({ success: false, error: 'Teacher account not found' });
         }
+        if (req.user.passwordChangedAt && decoded.iat * 1000 < req.user.passwordChangedAt.getTime()) {
+            return res.status(401).json({ success: false, error: 'Password was recently changed. Please log in again.' });
+        }
 
         next();
     } catch (err) {
@@ -62,6 +65,9 @@ exports.protectStudent = asyncHandler(async (req, res, next) => {
         req.student = await Student.findById(decoded.id);
         if (!req.student || req.student.accountStatus !== 'active') {
             return res.status(401).json({ success: false, error: 'Student account is unavailable' });
+        }
+        if (req.student.passwordChangedAt && decoded.iat * 1000 < req.student.passwordChangedAt.getTime()) {
+            return res.status(401).json({ success: false, error: 'Password was recently changed. Please log in again.' });
         }
         next();
     } catch {

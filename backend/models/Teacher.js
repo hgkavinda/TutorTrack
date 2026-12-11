@@ -23,8 +23,11 @@ const TeacherSchema = new mongoose.Schema(
         password: {
             type: String,
             required: [true, 'Please add a password'],
-            minlength: 6,
+            minlength: 8,
             select: false, // Don't return password by default
+        },
+        passwordChangedAt: {
+            type: Date,
         },
         profilePhoto: {
             type: String,
@@ -44,6 +47,7 @@ TeacherSchema.pre('save', async function () {
 
     const salt = await bcrypt.genSalt(10);
     this.password = await bcrypt.hash(this.password, salt);
+    this.passwordChangedAt = new Date(Date.now() - 1000);
 });
 
 // Match user entered password to hashed password in database

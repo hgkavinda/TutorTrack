@@ -147,7 +147,7 @@ const StudentProfileModal = ({ studentId, classes, onClose, onUpdated, onCredent
                         <h2 className="font-bold text-base text-slate-900">Student Profile</h2>
                         {student && <p className="text-xs text-slate-500 mt-0.5">{student.studentId} · Grade {student.grade} · {student.fullName}</p>}
                     </div>
-                    <button onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition font-bold">✕</button>
+                    <button type="button" aria-label="Close student profile" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition font-bold">✕</button>
                 </div>
 
                 <div className="overflow-y-auto p-6 flex-1">

@@ -219,6 +219,7 @@ const Announcements = () => {
                                 </div>
                                 <button
                                     type="button"
+                                    aria-label="Close announcement modal"
                                     onClick={() => setShowModal(false)}
                                     className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 font-bold"
                                 >
