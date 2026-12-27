@@ -537,7 +537,7 @@ const StudentHome = () => {
                 </div>
             </div>
 
-            {/* Dalisa Speed Maths Quick-Launch Strip */}
+            {/* Dalisa Speed Maths Quick-Launch Strip with Live Weekly Goal */}
             <Link
                 to="/student/dalisa"
                 className="group flex items-center justify-between gap-3 rounded-[20px] border border-indigo-200/60 bg-gradient-to-r from-indigo-50/90 via-blue-50/80 to-sky-50/80 px-4 py-3.5 sm:px-5 sm:py-4 shadow-[0_4px_16px_-6px_rgba(37,99,235,0.12)] transition hover:border-indigo-300/80 active:scale-[0.985]"
@@ -547,16 +547,33 @@ const StudentHome = () => {
                         <Icon name="dalisa" size={20} />
                     </span>
                     <div className="min-w-0">
-                        <p className="text-sm sm:text-base font-extrabold text-slate-900 leading-tight truncate">
-                            දැලිස වගු · Speed Maths
-                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="text-sm sm:text-base font-extrabold text-slate-900 leading-tight truncate">
+                                දැලිස වගු · Speed Maths
+                            </p>
+                            {data.dalisaWeekly && (
+                                <span
+                                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${
+                                        data.dalisaWeekly.completed >= data.dalisaWeekly.target
+                                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                            : 'border-blue-200 bg-white/80 text-blue-700'
+                                    }`}
+                                >
+                                    {data.dalisaWeekly.completed >= data.dalisaWeekly.target
+                                        ? `✓ ${data.dalisaWeekly.completed}/${data.dalisaWeekly.target}`
+                                        : `සතියේ ඉලක්කය: ${data.dalisaWeekly.completed}/${data.dalisaWeekly.target}`}
+                                </span>
+                            )}
+                        </div>
                         <p className="mt-0.5 text-[11px] sm:text-xs font-semibold text-slate-600 truncate">
-                            මනෝමය ගණිත වේගය පුහුණු වන්න · Practice Now
+                            {data.dalisaWeekly && data.dalisaWeekly.completed >= data.dalisaWeekly.target
+                                ? 'මේ සතියේ ඉලක්කය සම්පූර්ණයි! තවත් XP දිනාගන්න'
+                                : 'Level unlock කරලා XP සහ Grade Leaderboard දිනාගන්න'}
                         </p>
                     </div>
                 </div>
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-blue-600 px-3 py-2 text-xs font-extrabold text-white shadow-xs transition group-hover:bg-blue-700">
-                    <span>Start</span>
+                    <span>Play</span>
                     <span className="transition-transform group-hover:translate-x-0.5">→</span>
                 </span>
             </Link>

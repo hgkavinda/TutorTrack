@@ -16,6 +16,7 @@ const feeRoutes = require('./routes/fees');
 const announcementRoutes = require('./routes/announcements');
 const dashboardRoutes = require('./routes/dashboard');
 const studentPortalRoutes = require('./routes/studentPortal');
+const dalisaRoutes = require('./routes/dalisa');
 const { errorHandler } = require('./middleware/errorMiddleware');
 
 dotenv.config();
@@ -127,6 +128,7 @@ app.use('/api/fees', feeRoutes);
 app.use('/api/announcements', announcementRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/student-portal', studentPortalRoutes);
+app.use('/api/dalisa', dalisaRoutes);
 
 // Custom error handling
 app.use(errorHandler);

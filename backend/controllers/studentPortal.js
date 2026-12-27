@@ -10,6 +10,8 @@ const Fee = require('../models/Fee');
 const Material = require('../models/Material');
 const ClassSession = require('../models/ClassSession');
 const Teacher = require('../models/Teacher');
+const DalisaAttempt = require('../models/DalisaAttempt');
+const { getSriLankaWeekKey, getWeeklyTarget } = require('./dalisa');
 
 const getActiveEnrollments = (studentId) => Enrollment.find({
     student: studentId,
@@ -111,7 +113,8 @@ exports.getDashboard = asyncHandler(async (req, res) => {
         academicYear: student.academicYear,
     }).select('_id');
 
-    const [ratings, latestResults, attendance, announcements, feeInvoices, materials, totalMaterialsCount] = await Promise.all([
+    const weekKey = getSriLankaWeekKey();
+    const [ratings, latestResults, attendance, announcements, feeInvoices, materials, totalMaterialsCount, dalisaWeeklyCompleted, dalisaWeeklyTarget] = await Promise.all([
         StudentRating.find({
             student: student._id,
             academicYear: student.academicYear,
@@ -147,6 +150,12 @@ exports.getDashboard = asyncHandler(async (req, res) => {
         Material.countDocuments({
             assignedClass: { $in: classIds },
         }),
+        DalisaAttempt.countDocuments({
+            student: student._id,
+            weekKey,
+            qualified: true,
+        }),
+        getWeeklyTarget(),
     ]);
 
     const sortedYearMarks = latestResults
@@ -186,6 +195,11 @@ exports.getDashboard = asyncHandler(async (req, res) => {
             announcements,
             materials,
             totalMaterialsCount,
+            dalisaWeekly: {
+                weekKey,
+                completed: dalisaWeeklyCompleted,
+                target: dalisaWeeklyTarget,
+            },
             fees: {
                 ...feeSummary,
                 currentBillingMonth,

@@ -1,558 +1,540 @@
-import { useState, useEffect, useRef, useContext } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import api from '../api/client';
 import { AuthContext } from '../context/AuthContextValue';
 import StudentPageHeader from '../components/StudentPageHeader';
+import GradeLeaderboardCard from '../components/StudentDalisa/GradeLeaderboardCard';
+import {
+    formatHeaderNum,
+    formatTime,
+    getLevelsForGrade,
+} from '../components/StudentDalisa/dalisaLevels';
 
-const MODES = [
-    {
-        id: 'add',
-        label: 'එකතු කිරීම',
-        sub: 'Addition (+)',
-        symbol: '+',
-        signed: false,
-        hint: 'පේළියේ සංඛ්‍යාව සහ තීරුවේ සංඛ්‍යාව එකතු කරන්න (Row + Column).',
-    },
-    {
-        id: 'sub',
-        label: 'අඩු කිරීම',
-        sub: 'Subtraction (−)',
-        symbol: '−',
-        signed: false,
-        hint: 'වම් පස පේළියේ සංඛ්‍යාවෙන් ඉහළ තීරුවේ සංඛ්‍යාව අඩු කරන්න (Row − Column).',
-    },
-    {
-        id: 'mul',
-        label: 'ගුණ කිරීම',
-        sub: 'Multiplication (×)',
-        symbol: '×',
-        signed: false,
-        hint: 'පේළියේ සංඛ්‍යාව සහ තීරුවේ සංඛ්‍යාව ගුණ කරන්න (Row × Column).',
-    },
-    {
-        id: 'int_add',
-        label: 'සදිශ සංඛ්‍යා (+)',
-        sub: 'Directed Numbers (+)',
-        symbol: '+',
-        signed: true,
-        hint: 'ධන (+) සහ ඍණ (−) ලකුණු ගැන සැලකිලිමත්ව සදිශ සංඛ්‍යා එකතු කරන්න.',
-    },
-    {
-        id: 'int_mul',
-        label: 'සදිශ සංඛ්‍යා (×)',
-        sub: 'Directed Numbers (×)',
-        symbol: '×',
-        signed: true,
-        hint: 'ලකුණු නීති අනුව ගුණ කරන්න: (−)×(−) = (+), (−)×(+) = (−).',
-    },
-];
-
-const SIZES = [
-    { value: 5, label: '5 × 5 වගුව', sub: 'කොටු 25 · ඉක්මන් පුහුණුව' },
-    { value: 10, label: '10 × 10 වගුව', sub: 'කොටු 100 · සම්පූර්ණ දැලිස' },
-];
-
-const shuffle = (list) => {
-    const arr = [...list];
-    for (let i = arr.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr;
-};
-
-const range = (min, max) => {
-    const out = [];
-    for (let n = min; n <= max; n += 1) out.push(n);
-    return out;
-};
-
-const buildSignedPool = (count, maxAbs) => {
-    const negCount = Math.ceil(count / 2);
-    const posCount = count - negCount;
-    const negs = shuffle(range(2, maxAbs)).slice(0, negCount).map((n) => -n);
-    const poss = shuffle(range(2, maxAbs)).slice(0, posCount);
-    return shuffle([...negs, ...poss]);
-};
-
-const generateBoard = (modeId, size) => {
-    let rows = [];
-    let cols = [];
-
-    if (modeId === 'add') {
-        const pool = range(2, size === 5 ? 15 : 19);
-        rows = shuffle(pool).slice(0, size);
-        cols = shuffle(pool).slice(0, size);
-    } else if (modeId === 'sub') {
-        const rowPool = range(13, size === 5 ? 25 : 30);
-        const colPool = range(2, size === 5 ? 11 : 12);
-        rows = shuffle(rowPool).slice(0, size);
-        cols = shuffle(colPool).slice(0, size);
-    } else if (modeId === 'mul') {
-        const pool = range(2, 12);
-        rows = shuffle(pool).slice(0, size);
-        cols = shuffle(pool).slice(0, size);
-    } else if (modeId === 'int_add') {
-        rows = buildSignedPool(size, 14);
-        cols = buildSignedPool(size, 14);
-    } else {
-        rows = buildSignedPool(size, 11);
-        cols = buildSignedPool(size, 11);
-    }
-
-    return { rows, cols };
-};
-
-const computeAnswer = (modeId, r, c) => {
-    if (modeId === 'add' || modeId === 'int_add') return r + c;
-    if (modeId === 'sub') return r - c;
-    return r * c;
-};
-
-const formatSigned = (num, signed) => {
-    if (!signed) return String(num);
-    return num > 0 ? `+${num}` : String(num);
-};
-
-const formatDuration = (sec) => {
-    const mins = Math.floor(sec / 60);
-    const rem = sec % 60;
-    return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
-};
-
-const loadStoredStats = (storageKey) => {
-    try {
-        const raw = localStorage.getItem(storageKey);
-        if (!raw) return { bests: {}, history: [] };
-        const parsed = JSON.parse(raw);
-        return {
-            bests: parsed?.bests || {},
-            history: Array.isArray(parsed?.history) ? parsed.history : [],
-        };
-    } catch {
-        return { bests: {}, history: [] };
-    }
-};
+const StarsRow = ({ count = 0, size = 'sm' }) => (
+    <span className={`inline-flex items-center gap-0.5 ${size === 'lg' ? 'text-2xl' : 'text-xs'}`} aria-label={`${count} out of 3 stars`}>
+        {[1, 2, 3].map((n) => (
+            <span key={n} className={n <= count ? 'text-amber-400' : 'text-slate-300'}>
+                ★
+            </span>
+        ))}
+    </span>
+);
 
 const StudentDalisa = () => {
     const { user } = useContext(AuthContext);
-    const storageKey = `tutortrack_dalisa_v1_${user?.studentId || 'student'}`;
+    const grade = String(user?.grade || '10');
+    const levels = useMemo(() => getLevelsForGrade(grade), [grade]);
 
-    const [modeId, setModeId] = useState('mul');
-    const [size, setSize] = useState(5);
-    const [status, setStatus] = useState('idle'); // 'idle' | 'playing' | 'finished'
-    const [board, setBoard] = useState(() => generateBoard('mul', 5));
+    const [overview, setOverview] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+
+    // Active game state
+    const [activeLevel, setActiveLevel] = useState(null);
+    const [board, setBoard] = useState(null);
     const [answers, setAnswers] = useState({});
+    const [status, setStatus] = useState('map'); // 'map' | 'playing' | 'finished'
     const [elapsed, setElapsed] = useState(0);
-    const [focusedKey, setFocusedKey] = useState(null);
-    const [resultSummary, setResultSummary] = useState(null);
-    const [stats, setStats] = useState(() => loadStoredStats(storageKey));
+    const [submitting, setSubmitting] = useState(false);
+    const [lastAttempt, setLastAttempt] = useState(null);
 
-    const cellRefs = useRef({});
+    const inputRefs = useRef({});
 
-    const currentMode = MODES.find((m) => m.id === modeId) || MODES[0];
-    const recordKey = `${modeId}_${size}`;
-    const personalBest = stats.bests[recordKey] || null;
-    const totalCells = size * size;
+    const loadOverview = useCallback(async () => {
+        try {
+            const res = await api.get('/dalisa/student/overview');
+            setOverview(res.data.data);
+            setError('');
+        } catch (err) {
+            setError(err.response?.data?.error || 'Failed to load Dalisa progress');
+        } finally {
+            setLoading(false);
+        }
+    }, []);
 
-    // Timer effect while playing
+    useEffect(() => {
+        loadOverview();
+    }, [loadOverview]);
+
     useEffect(() => {
         if (status !== 'playing') return undefined;
-        const interval = setInterval(() => {
-            setElapsed((prev) => prev + 1);
-        }, 1000);
-        return () => clearInterval(interval);
+        const timer = setInterval(() => setElapsed((prev) => prev + 1), 1000);
+        return () => clearInterval(timer);
     }, [status]);
 
-    const handleSelectMode = (nextMode) => {
-        setModeId(nextMode);
-        setStatus('idle');
-        setBoard(generateBoard(nextMode, size));
+    const startLevel = (levelObj) => {
+        const generated = levelObj.generate(levelObj.size);
+        setActiveLevel(levelObj);
+        setBoard(generated);
         setAnswers({});
         setElapsed(0);
-        setResultSummary(null);
-    };
-
-    const handleSelectSize = (nextSize) => {
-        setSize(nextSize);
-        setStatus('idle');
-        setBoard(generateBoard(modeId, nextSize));
-        setAnswers({});
-        setElapsed(0);
-        setResultSummary(null);
-    };
-
-    const handleStart = () => {
-        const freshBoard = generateBoard(modeId, size);
-        setBoard(freshBoard);
-        setAnswers({});
-        setElapsed(0);
-        setResultSummary(null);
+        setLastAttempt(null);
         setStatus('playing');
-        setTimeout(() => {
-            cellRefs.current['0-0']?.focus();
-        }, 40);
+        setTimeout(() => inputRefs.current['0-0']?.focus(), 60);
     };
 
-    const handleCellChange = (rIdx, cIdx, rawValue) => {
+    const handleCellChange = (r, c, rawVal) => {
         if (status !== 'playing') return;
-        const cleaned = rawValue.replace(/[^0-9-]/g, '');
-        if (!/^-?\d{0,4}$/.test(cleaned)) return;
-        setAnswers((prev) => ({ ...prev, [`${rIdx}-${cIdx}`]: cleaned }));
+        const cleaned = rawVal.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, '');
+        setAnswers((prev) => ({ ...prev, [`${r}-${c}`]: cleaned }));
     };
 
-    const handleToggleMinus = () => {
-        if (status !== 'playing' || !focusedKey) return;
-        setAnswers((prev) => {
-            const current = prev[focusedKey] || '';
-            const nextVal = current.startsWith('-') ? current.slice(1) : `-${current}`;
-            return { ...prev, [focusedKey]: nextVal };
-        });
-        cellRefs.current[focusedKey]?.focus();
-    };
-
-    const focusCellByCoords = (rIdx, cIdx) => {
-        if (rIdx >= 0 && rIdx < size && cIdx >= 0 && cIdx < size) {
-            cellRefs.current[`${rIdx}-${cIdx}`]?.focus();
-        }
-    };
-
-    const handleKeyDown = (e, rIdx, cIdx) => {
-        if (e.key === 'Enter') {
+    const handleCellKeyDown = (e, r, c) => {
+        if (!activeLevel) return;
+        const size = activeLevel.size;
+        if (e.key === 'Enter' || e.key === 'ArrowRight') {
             e.preventDefault();
-            const linearIndex = rIdx * size + cIdx + 1;
-            if (linearIndex < totalCells) {
-                const nextR = Math.floor(linearIndex / size);
-                const nextC = linearIndex % size;
-                focusCellByCoords(nextR, nextC);
+            const nextC = c + 1 < size ? c + 1 : 0;
+            const nextR = c + 1 < size ? r : r + 1;
+            if (nextR < size) {
+                inputRefs.current[`${nextR}-${nextC}`]?.focus();
+            } else if (e.key === 'Enter') {
+                handleSubmitAttempt();
             }
-        } else if (e.key === 'ArrowRight') {
-            e.preventDefault();
-            focusCellByCoords(rIdx, cIdx + 1);
         } else if (e.key === 'ArrowLeft') {
             e.preventDefault();
-            focusCellByCoords(rIdx, cIdx - 1);
-        } else if (e.key === 'ArrowDown') {
+            const prevC = c - 1 >= 0 ? c - 1 : size - 1;
+            const prevR = c - 1 >= 0 ? r : r - 1;
+            if (prevR >= 0) inputRefs.current[`${prevR}-${prevC}`]?.focus();
+        } else if (e.key === 'ArrowDown' && r + 1 < size) {
             e.preventDefault();
-            focusCellByCoords(rIdx + 1, cIdx);
-        } else if (e.key === 'ArrowUp') {
+            inputRefs.current[`${r + 1}-${c}`]?.focus();
+        } else if (e.key === 'ArrowUp' && r - 1 >= 0) {
             e.preventDefault();
-            focusCellByCoords(rIdx - 1, cIdx);
+            inputRefs.current[`${r - 1}-${c}`]?.focus();
         }
     };
 
-    const filledCount = Object.values(answers).filter((v) => v !== '' && v !== '-').length;
-
-    const handleFinish = () => {
-        if (status !== 'playing') return;
+    const handleSubmitAttempt = async () => {
+        if (status !== 'playing' || !activeLevel || !board || submitting) return;
+        const size = activeLevel.size;
+        const total = size * size;
         let correct = 0;
 
         for (let r = 0; r < size; r += 1) {
             for (let c = 0; c < size; c += 1) {
                 const raw = (answers[`${r}-${c}`] || '').trim();
-                const expected = computeAnswer(modeId, board.rows[r], board.cols[c]);
+                const expected = activeLevel.compute(board.rows[r], board.cols[c]);
                 if (raw !== '' && raw !== '-' && Number(raw) === expected) {
                     correct += 1;
                 }
             }
         }
 
-        const percentage = Math.round((correct / totalCells) * 100);
-        const finalSeconds = Math.max(1, elapsed);
-
-        const prevBest = stats.bests[recordKey];
-        const isNewBest =
-            !prevBest ||
-            correct > prevBest.correct ||
-            (correct === prevBest.correct && finalSeconds < prevBest.timeSeconds);
-
-        const completedAt = new Date().toISOString();
-        const entry = {
-            id: completedAt,
-            modeId,
-            modeLabel: currentMode.label,
-            size,
-            correct,
-            total: totalCells,
-            percentage,
-            timeSeconds: finalSeconds,
-            date: completedAt,
-        };
-
-        const updatedStats = {
-            bests: {
-                ...stats.bests,
-                ...(isNewBest
-                    ? {
-                          [recordKey]: {
-                              correct,
-                              total: totalCells,
-                              percentage,
-                              timeSeconds: finalSeconds,
-                          },
-                      }
-                    : {}),
-            },
-            history: [entry, ...stats.history].slice(0, 10),
-        };
-
-        setStats(updatedStats);
-        try {
-            localStorage.setItem(storageKey, JSON.stringify(updatedStats));
-        } catch {
-            // Ignore quota errors
-        }
-
-        setResultSummary({
-            correct,
-            total: totalCells,
-            percentage,
-            timeSeconds: finalSeconds,
-            isNewBest: isNewBest && correct > 0,
-        });
+        const timeSeconds = Math.max(1, elapsed);
+        setSubmitting(true);
         setStatus('finished');
+
+        try {
+            const res = await api.post('/dalisa/student/attempts', {
+                level: activeLevel.level,
+                modeId: activeLevel.modeId,
+                modeLabel: `${activeLevel.title} · ${activeLevel.sinhala}`,
+                size,
+                correct,
+                total,
+                timeSeconds,
+            });
+            setLastAttempt(res.data.data);
+            await loadOverview();
+        } catch {
+            const pct = Math.round((correct / total) * 100);
+            setLastAttempt({
+                correct,
+                total,
+                percentage: pct,
+                timeSeconds,
+                stars: pct >= 95 ? 3 : pct >= 80 ? 2 : pct >= 60 ? 1 : 0,
+                xpEarned: 0,
+                passed: pct >= 80,
+                qualified: pct >= 60,
+            });
+        } finally {
+            setSubmitting(false);
+        }
     };
 
+    const totalCells = activeLevel ? activeLevel.size * activeLevel.size : 0;
+    const filledCells = activeLevel
+        ? Object.values(answers).filter((v) => String(v || '').trim() !== '' && v !== '-').length
+        : 0;
+
+    const unlockedLevel = overview?.unlockedLevel || 1;
+    const weeklyTarget = overview?.weeklyTarget || 3;
+    const weeklyCompleted = overview?.weeklyCompleted || 0;
+    const weeklyPct = Math.min(100, Math.round((weeklyCompleted / weeklyTarget) * 100));
+    const goalMet = weeklyCompleted >= weeklyTarget;
+
     return (
-        <div className="animate-fade-in space-y-5 sm:space-y-6">
+        <div className="animate-fade-in space-y-5">
             <StudentPageHeader
-                eyebrow="Speed Mathematics Trainer"
+                eyebrow={`Grade ${grade} · Speed Maths`}
                 title="දැලිස ගණිත පුහුණුව"
-                description="ගණිත කර්ම සහ සදිශ සංඛ්‍යා වේගයෙන් හා නිවැරදිව සුළු කිරීම පුහුණු වන්න."
-            />
-
-            {/* Mode & Size Selector Card */}
-            <section className="app-card p-4 sm:p-6 space-y-4 sm:space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
-                    <div>
-                        <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
-                            පුහුණු වර්ගය තෝරන්න
-                        </h2>
-                        <p className="text-xs font-semibold text-blue-700">Choose Operation & Grid Size</p>
-                    </div>
-                    {personalBest && (
-                        <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
-                            <span>🏆</span>
-                            <span>
-                                Best: {personalBest.correct}/{personalBest.total} ({formatDuration(personalBest.timeSeconds)})
-                            </span>
-                        </div>
-                    )}
-                </div>
-
-                {/* Operation Pills (2-col on mobile with 5th spanning full width, 5-col on desktop) */}
-                <div className="grid grid-cols-2 gap-2 sm:gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-                    {MODES.map((m, idx) => {
-                        const active = m.id === modeId;
-                        const isLastOdd = idx === MODES.length - 1;
-                        return (
-                            <button
-                                key={m.id}
-                                type="button"
-                                onClick={() => handleSelectMode(m.id)}
-                                className={`flex flex-row sm:flex-col items-center sm:items-start gap-2.5 sm:gap-0 rounded-2xl border p-3 sm:p-3.5 text-left transition ${
-                                    isLastOdd ? 'col-span-2 sm:col-span-1' : ''
-                                } ${
-                                    active
-                                        ? 'border-blue-600 bg-blue-50/80 text-blue-900 shadow-xs ring-1 ring-blue-600/20'
-                                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
-                                }`}
-                            >
-                                <span
-                                    className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-sm font-black ${
-                                        active ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
-                                    }`}
-                                >
-                                    {m.symbol}
-                                </span>
-                                <div className="min-w-0 sm:mt-2">
-                                    <p className="text-xs sm:text-sm font-bold leading-snug">{m.label}</p>
-                                    <p className="text-[11px] font-medium text-slate-500 truncate">{m.sub}</p>
-                                </div>
-                            </button>
-                        );
-                    })}
-                </div>
-
-                {/* Grid Size (50/50 on mobile) & Single Start / New Grid Action */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                    <div className="grid grid-cols-2 gap-2.5 w-full sm:w-auto sm:flex">
-                        {SIZES.map((s) => {
-                            const active = s.value === size;
-                            return (
-                                <button
-                                    key={s.value}
-                                    type="button"
-                                    onClick={() => handleSelectSize(s.value)}
-                                    className={`rounded-xl border px-3.5 py-2.5 text-left transition ${
-                                        active
-                                            ? 'border-blue-600 bg-blue-600 text-white shadow-xs'
-                                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                                    }`}
-                                >
-                                    <p className="text-xs font-bold">{s.label}</p>
-                                    <p className={`text-[10px] font-medium mt-0.5 ${active ? 'text-blue-100' : 'text-slate-500'}`}>
-                                        {s.sub}
-                                    </p>
-                                </button>
-                            );
-                        })}
-                    </div>
-
+                description="Level එකින් එක pass වෙලා XP, Stars සහ ඔබේ පන්තියේ ස්ථානය දිනාගන්න!"
+            >
+                {status !== 'map' && (
                     <button
                         type="button"
-                        onClick={handleStart}
-                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-blue-500/20 transition hover:bg-blue-700 active:scale-[0.99]"
+                        onClick={() => setStatus('map')}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-2xs transition hover:bg-slate-50 active:scale-[0.98]"
                     >
-                        <span>{status === 'idle' ? '▶ ආරම්භ කරන්න · Start' : '🔄 අලුත් වගුවක් · New Grid'}</span>
+                        ← Levels වලට යන්න
                     </button>
+                )}
+            </StudentPageHeader>
+
+            {error && (
+                <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-700">
+                    {error}
                 </div>
-
-                <p className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 text-xs font-medium text-slate-600 leading-relaxed">
-                    💡 {currentMode.hint}
-                </p>
-            </section>
-
-            {/* Result Summary Banner (when finished) */}
-            {status === 'finished' && resultSummary && (
-                <section className="rounded-2xl border border-blue-200 bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 p-4 sm:p-6 text-white shadow-lg">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-xs font-bold text-blue-300">
-                                    ප්‍රතිඵල සාරාංශය · Result Summary
-                                </span>
-                                {resultSummary.isNewBest && (
-                                    <span className="rounded-full bg-amber-400/20 border border-amber-300/40 px-2.5 py-0.5 text-[11px] font-bold text-amber-200">
-                                        🏆 නව වාර්තාවක්!
-                                    </span>
-                                )}
-                            </div>
-                            <div className="mt-2 flex flex-wrap items-center gap-3">
-                                <p className="text-3xl sm:text-4xl font-black text-white leading-none">
-                                    {resultSummary.correct} / {resultSummary.total}
-                                </p>
-                                <span className="rounded-xl bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 text-xs sm:text-sm font-bold text-emerald-300">
-                                    {resultSummary.percentage}% නිවැරදියි
-                                </span>
-                                <span className="text-xs sm:text-sm font-mono font-bold text-blue-200">
-                                    ⏱ {formatDuration(resultSummary.timeSeconds)}
-                                </span>
-                            </div>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={handleStart}
-                            className="w-full sm:w-auto rounded-xl bg-white px-5 py-2.5 text-xs sm:text-sm font-bold text-blue-900 shadow-sm transition hover:bg-blue-50"
-                        >
-                            🔄 නැවත උත්සාහ කරන්න
-                        </button>
-                    </div>
-                </section>
             )}
 
-            {/* Main Dalisa Grid Section (Shown only once started or finished — zero empty idle box) */}
-            {status !== 'idle' && (
-                <section className="app-card overflow-hidden">
-                    {/* Live Timer & Signed Toggle Bar */}
-                    <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 bg-slate-50/80 px-4 py-3 sm:px-6">
-                        <div className="flex items-center gap-2.5">
-                            <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-sm font-mono font-black text-slate-900 shadow-2xs">
-                                <span>⏱</span>
-                                <span>{formatDuration(elapsed)}</span>
+            {loading ? (
+                <div className="animate-pulse space-y-4">
+                    <div className="h-[130px] rounded-[22px] bg-slate-200/80" />
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        {[1, 2, 3, 4].map((i) => (
+                            <div key={i} className="h-32 rounded-2xl bg-white border border-slate-200/60" />
+                        ))}
+                    </div>
+                </div>
+            ) : status === 'map' ? (
+                <>
+                    {/* Top Gamified Weekly Goal + Rank Banner */}
+                    <section className="relative overflow-hidden rounded-[22px] border border-indigo-200/70 bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#312e81] p-4 sm:p-6 text-white shadow-[0_14px_34px_-12px_rgba(30,58,138,0.4)]">
+                        <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-blue-400/20 blur-2xl" />
+                        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 border border-amber-300/35 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-200">
+                                        🏅 {overview?.rank?.title || 'Starter'} · {overview?.rank?.sinhala || 'ආරම්භකයා'}
+                                    </span>
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-blue-100">
+                                        ⚡ {overview?.totalXp || 0} XP
+                                    </span>
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-200">
+                                        ★ {overview?.totalStars || 0} / {levels.length * 3}
+                                    </span>
+                                </div>
+                                <h2 className="text-lg sm:text-xl font-extrabold tracking-tight">
+                                    මේ සතියේ අනිවාර්ය ඉලක්කය: {weeklyCompleted} / {weeklyTarget}
+                                </h2>
+                                <p className="text-[11px] sm:text-xs font-medium text-blue-200/90">
+                                    {goalMet
+                                        ? '🎉 සුපිරි! මේ සතියේ ඉලක්කය සම්පූර්ණයි — තවත් XP දිනාගන්න!'
+                                        : `60%+ ලකුණු ගත් දැලිස වගු ${weeklyTarget}ක් සතිය තුළ සම්පූර්ණ කරන්න.`}
+                                </p>
                             </div>
-                            <span className="text-xs font-semibold text-slate-600">
-                                පුරවා ඇත: <strong className="text-blue-700">{filledCount}</strong> / {totalCells}
-                            </span>
+
+                            <div className="w-full sm:w-56 shrink-0">
+                                <div className="mb-1.5 flex items-center justify-between text-xs font-extrabold">
+                                    <span className={goalMet ? 'text-emerald-300' : 'text-blue-200'}>
+                                        {goalMet ? '✓ Completed' : `${weeklyPct}% Done`}
+                                    </span>
+                                    <span className="text-white/80">
+                                        {weeklyCompleted}/{weeklyTarget}
+                                    </span>
+                                </div>
+                                <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/15">
+                                    <div
+                                        className={`h-full rounded-full transition-all duration-500 ${
+                                            goalMet ? 'bg-emerald-400' : 'bg-gradient-to-r from-sky-400 to-amber-300'
+                                        }`}
+                                        style={{ width: `${weeklyPct}%` }}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Level Progression Map */}
+                    <section className="app-card p-4 sm:p-6">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
+                            <div>
+                                <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                                    Grade {grade} · පුහුණු මට්ටම් (Levels 1 – {levels.length})
+                                </h2>
+                                <p className="text-[11px] sm:text-xs font-semibold text-blue-600">
+                                    80%+ ලකුණු ගත්තම ඊළඟ Level එක Unlock වේ 🔓
+                                </p>
+                            </div>
                         </div>
 
-                        {status === 'playing' && currentMode.signed && (
-                            <button
-                                type="button"
-                                onMouseDown={(e) => e.preventDefault()}
-                                onClick={handleToggleMinus}
-                                className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 shadow-2xs transition hover:bg-indigo-100 active:scale-95"
-                                title="ඍණ (−) හෝ ධන (+) ලකුණ මාරු කරන්න"
-                            >
-                                ± ඍණ ලකුණ (−)
-                            </button>
-                        )}
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                            {levels.map((lvl) => {
+                                const unlocked = lvl.level <= unlockedLevel;
+                                const isCurrent = lvl.level === unlockedLevel;
+                                const best = overview?.levelBests?.[lvl.level];
+
+                                return (
+                                    <button
+                                        key={lvl.level}
+                                        type="button"
+                                        disabled={!unlocked}
+                                        onClick={() => startLevel(lvl)}
+                                        className={`group relative flex flex-col justify-between rounded-2xl border p-3.5 text-left transition-all ${
+                                            !unlocked
+                                                ? 'cursor-not-allowed border-slate-200/70 bg-slate-50/70 opacity-65'
+                                                : isCurrent
+                                                ? 'border-blue-400 bg-gradient-to-br from-blue-50/90 to-indigo-50/70 shadow-[0_6px_20px_-8px_rgba(37,99,235,0.28)] hover:border-blue-500 active:scale-[0.98]'
+                                                : 'border-slate-200/80 bg-white hover:border-blue-300 hover:shadow-xs active:scale-[0.98]'
+                                        }`}
+                                    >
+                                        <div>
+                                            <div className="flex items-center justify-between gap-1">
+                                                <span
+                                                    className={`inline-flex items-center rounded-lg px-2 py-0.5 text-[10px] font-extrabold ${
+                                                        !unlocked
+                                                            ? 'bg-slate-200/80 text-slate-500'
+                                                            : isCurrent
+                                                            ? 'bg-blue-600 text-white'
+                                                            : 'bg-blue-50 text-blue-700'
+                                                    }`}
+                                                >
+                                                    LVL {lvl.level}
+                                                </span>
+                                                <span className="text-[10px] font-bold text-slate-400">
+                                                    {lvl.size}×{lvl.size}
+                                                </span>
+                                            </div>
+
+                                            <p className="mt-2.5 text-sm font-extrabold text-slate-900 leading-tight">
+                                                {lvl.sinhala}
+                                            </p>
+                                            <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
+                                                {lvl.title}
+                                            </p>
+                                        </div>
+
+                                        <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2">
+                                            {!unlocked ? (
+                                                <span className="text-[11px] font-bold text-slate-400">
+                                                    🔒 Locked
+                                                </span>
+                                            ) : best ? (
+                                                <>
+                                                    <StarsRow count={best.stars} />
+                                                    <span className="text-[11px] font-extrabold text-emerald-700">
+                                                        {best.bestPercentage}%
+                                                    </span>
+                                                </>
+                                            ) : (
+                                                <span className="text-[11px] font-extrabold text-blue-600 group-hover:translate-x-0.5 transition">
+                                                    Start →
+                                                </span>
+                                            )}
+                                        </div>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </section>
+
+                    {/* Grade-Wise Leaderboard & Recent History */}
+                    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                        <GradeLeaderboardCard
+                            grade={grade}
+                            leaderboard={overview?.leaderboard || []}
+                            myWeeklyRank={overview?.myWeeklyRank}
+                            gradeParticipants={overview?.gradeParticipants}
+                        />
+
+                        <section className="app-card p-4 sm:p-5">
+                            <div className="pb-3">
+                                <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                                    පසුගිය පුහුණු වාර්තා
+                                </h2>
+                                <p className="text-[11px] font-semibold text-blue-600">
+                                    Recent Dalisa Attempts
+                                </p>
+                            </div>
+                            {overview?.recentAttempts?.length > 0 ? (
+                                <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/70 bg-white">
+                                    {overview.recentAttempts.slice(0, 6).map((item) => (
+                                        <div
+                                            key={item._id}
+                                            className="flex items-center justify-between gap-2 p-3 sm:px-4"
+                                        >
+                                            <div className="min-w-0">
+                                                <p className="truncate text-xs sm:text-sm font-bold text-slate-900">
+                                                    LVL {item.level} · {item.modeLabel.split(' · ')[0]}
+                                                </p>
+                                                <p className="text-[11px] font-medium text-slate-500">
+                                                    {formatTime(item.timeSeconds)} · +{item.xpEarned} XP
+                                                </p>
+                                            </div>
+                                            <div className="flex items-center gap-2 shrink-0">
+                                                <StarsRow count={item.stars} />
+                                                <span
+                                                    className={`rounded-lg border px-2 py-0.5 text-xs font-black ${
+                                                        item.percentage >= 80
+                                                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                                            : item.percentage >= 60
+                                                            ? 'border-amber-200 bg-amber-50 text-amber-800'
+                                                            : 'border-rose-200 bg-rose-50 text-rose-700'
+                                                    }`}
+                                                >
+                                                    {item.percentage}%
+                                                </span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="py-8 text-center text-xs font-medium text-slate-400">
+                                    තවම පුහුණු වාර්තා නැත. Level 1 ආරම්භ කරන්න!
+                                </p>
+                            )}
+                        </section>
+                    </div>
+                </>
+            ) : (
+                /* ACTIVE DALISA BOARD + RESULT SUMMARY */
+                <section className="app-card p-4 sm:p-6 space-y-4">
+                    {/* Top Bar: Level Info + Live Timer */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+                        <div>
+                            <div className="flex items-center gap-2">
+                                <span className="rounded-lg bg-blue-600 px-2 py-0.5 text-[11px] font-extrabold text-white">
+                                    LVL {activeLevel.level}
+                                </span>
+                                <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                                    {activeLevel.sinhala}
+                                </h2>
+                            </div>
+                            <p className="mt-0.5 text-xs font-semibold text-slate-500">
+                                රීතිය: <span className="font-mono font-bold text-blue-700">{activeLevel.ruleHint}</span>
+                            </p>
+                        </div>
+
+                        <div className="flex items-center gap-2.5">
+                            <span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700">
+                                {filledCells}/{totalCells}
+                            </span>
+                            <span className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 font-mono text-sm font-black text-blue-700">
+                                ⏱ {formatTime(elapsed)}
+                            </span>
+                        </div>
                     </div>
 
-                    {/* Grid Area */}
-                    <div className="p-3 sm:p-6">
-                        <div className="overflow-x-auto pb-2">
-                            <table className="mx-auto border-separate border-spacing-1 sm:border-spacing-1.5">
+                    {/* Result Celebration Banner */}
+                    {status === 'finished' && lastAttempt && (
+                        <div
+                            className={`rounded-2xl border p-4 sm:p-5 text-center space-y-2 animate-fade-in ${
+                                lastAttempt.passed
+                                    ? 'border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50/70'
+                                    : 'border-amber-200 bg-amber-50/70'
+                            }`}
+                        >
+                            <StarsRow count={lastAttempt.stars} size="lg" />
+                            <h3 className="text-lg sm:text-xl font-black text-slate-900">
+                                {lastAttempt.passed
+                                    ? `සුපිරි! ${lastAttempt.percentage}% — Level ${activeLevel.level} Pass!`
+                                    : `${lastAttempt.percentage}% — තව ටිකක් උත්සාහ කරන්න!`}
+                            </h3>
+                            <p className="text-xs sm:text-sm font-semibold text-slate-600">
+                                නිවැරදි: {lastAttempt.correct}/{lastAttempt.total} · කාලය: {formatTime(lastAttempt.timeSeconds)} ·{' '}
+                                <span className="font-extrabold text-blue-700">+{lastAttempt.xpEarned} XP</span>
+                            </p>
+                            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                                <button
+                                    type="button"
+                                    onClick={() => startLevel(activeLevel)}
+                                    className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-2xs transition hover:bg-slate-50 active:scale-[0.98]"
+                                >
+                                    ↻ නැවත කරන්න
+                                </button>
+                                {lastAttempt.passed && activeLevel.level < levels.length && (
+                                    <button
+                                        type="button"
+                                        onClick={() => startLevel(levels[activeLevel.level])}
+                                        className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:from-blue-700 hover:to-indigo-700 active:scale-[0.98]"
+                                    >
+                                        ඊළඟ Level {activeLevel.level + 1} →
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => setStatus('map')}
+                                    className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-800 active:scale-[0.98]"
+                                >
+                                    Levels බලන්න
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Dalisa Grid */}
+                    {board && (
+                        <div className="overflow-x-auto pb-1">
+                            <table className="mx-auto border-separate border-spacing-1.5 sm:border-spacing-2">
                                 <thead>
                                     <tr>
-                                        <th className="h-10 w-11 sm:h-12 sm:w-14 rounded-xl bg-blue-600 text-center text-base sm:text-lg font-black text-white shadow-2xs">
-                                            {currentMode.symbol}
+                                        <th className="h-11 w-14 sm:h-12 sm:w-16 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-xs sm:text-sm font-black text-white shadow-xs">
+                                            {activeLevel.symbol}
                                         </th>
                                         {board.cols.map((colVal, cIdx) => (
                                             <th
-                                                key={`col-${cIdx}`}
-                                                className="h-10 min-w-[48px] sm:h-12 sm:min-w-[60px] rounded-xl border border-blue-200 bg-blue-50 px-1.5 sm:px-2 text-center font-mono text-xs sm:text-sm font-extrabold text-blue-900"
+                                                key={cIdx}
+                                                className="h-11 w-14 sm:h-12 sm:w-16 rounded-xl border border-blue-200/80 bg-blue-50/90 text-xs sm:text-sm font-black text-blue-900"
                                             >
-                                                {formatSigned(colVal, currentMode.signed)}
+                                                {formatHeaderNum(colVal)}
                                             </th>
                                         ))}
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {board.rows.map((rowVal, rIdx) => (
-                                        <tr key={`row-${rIdx}`}>
-                                            <th className="h-10 min-w-[48px] sm:h-12 sm:min-w-[60px] rounded-xl border border-blue-200 bg-blue-50 px-1.5 sm:px-2 text-center font-mono text-xs sm:text-sm font-extrabold text-blue-900">
-                                                {formatSigned(rowVal, currentMode.signed)}
+                                        <tr key={rIdx}>
+                                            <th className="h-11 w-14 sm:h-12 sm:w-16 rounded-xl border border-indigo-200/80 bg-indigo-50/90 text-xs sm:text-sm font-black text-indigo-900">
+                                                {formatHeaderNum(rowVal, activeLevel.rowSuffix || '')}
                                             </th>
                                             {board.cols.map((colVal, cIdx) => {
-                                                const cellKey = `${rIdx}-${cIdx}`;
-                                                const val = answers[cellKey] ?? '';
-                                                const expected = computeAnswer(modeId, rowVal, colVal);
-                                                const trimmed = val.trim();
+                                                const key = `${rIdx}-${cIdx}`;
+                                                const val = answers[key] || '';
+                                                const expected = activeLevel.compute(rowVal, colVal);
                                                 const isCorrect =
-                                                    trimmed !== '' && trimmed !== '-' && Number(trimmed) === expected;
-
-                                                if (status === 'finished') {
-                                                    return (
-                                                        <td
-                                                            key={cellKey}
-                                                            className={`h-10 min-w-[48px] sm:h-12 sm:min-w-[60px] rounded-xl border px-1 text-center font-mono transition ${
-                                                                isCorrect
-                                                                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                                                                    : 'border-rose-300 bg-rose-50 text-rose-800'
-                                                            }`}
-                                                        >
-                                                            {isCorrect ? (
-                                                                <span className="text-xs sm:text-sm font-extrabold">
-                                                                    {expected}
-                                                                </span>
-                                                            ) : (
-                                                                <div className="leading-tight py-0.5">
-                                                                    <div className="text-[10px] line-through text-rose-500">
-                                                                        {trimmed || '—'}
-                                                                    </div>
-                                                                    <div className="text-xs font-black text-rose-800">
-                                                                        {expected}
-                                                                    </div>
-                                                                </div>
-                                                            )}
-                                                        </td>
-                                                    );
-                                                }
+                                                    val.trim() !== '' &&
+                                                    val.trim() !== '-' &&
+                                                    Number(val.trim()) === expected;
 
                                                 return (
-                                                    <td key={cellKey} className="p-0">
-                                                        <input
-                                                            ref={(el) => {
-                                                                cellRefs.current[cellKey] = el;
-                                                            }}
-                                                            type="text"
-                                                            inputMode={currentMode.signed ? 'text' : 'numeric'}
-                                                            value={val}
-                                                            onFocus={() => setFocusedKey(cellKey)}
-                                                            onChange={(e) => handleCellChange(rIdx, cIdx, e.target.value)}
-                                                            onKeyDown={(e) => handleKeyDown(e, rIdx, cIdx)}
-                                                            aria-label={`Row ${rowVal} ${currentMode.symbol} Column ${colVal}`}
-                                                            className="h-10 w-[48px] sm:h-12 sm:w-[60px] rounded-xl border border-slate-300 bg-white text-center font-mono text-xs sm:text-sm font-extrabold text-slate-900 transition focus:border-blue-600 focus:bg-blue-50/40 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-                                                        />
+                                                    <td key={cIdx} className="p-0">
+                                                        {status === 'playing' ? (
+                                                            <input
+                                                                ref={(el) => {
+                                                                    inputRefs.current[key] = el;
+                                                                }}
+                                                                type="text"
+                                                                inputMode="text"
+                                                                autoComplete="off"
+                                                                value={val}
+                                                                onChange={(e) =>
+                                                                    handleCellChange(rIdx, cIdx, e.target.value)
+                                                                }
+                                                                onKeyDown={(e) =>
+                                                                    handleCellKeyDown(e, rIdx, cIdx)
+                                                                }
+                                                                aria-label={`Row ${rowVal} ${activeLevel.symbol} Column ${colVal}`}
+                                                                className="h-11 w-14 sm:h-12 sm:w-16 rounded-xl border border-slate-200 bg-white text-center text-sm sm:text-base font-extrabold text-slate-900 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20"
+                                                            />
+                                                        ) : (
+                                                            <div
+                                                                className={`flex h-11 w-14 sm:h-12 sm:w-16 flex-col items-center justify-center rounded-xl border text-center ${
+                                                                    isCorrect
+                                                                        ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                                                                        : 'border-rose-300 bg-rose-50 text-rose-700'
+                                                                }`}
+                                                            >
+                                                                <span className="text-xs sm:text-sm font-black leading-none">
+                                                                    {val || '—'}
+                                                                </span>
+                                                                {!isCorrect && (
+                                                                    <span className="mt-0.5 text-[10px] font-bold text-emerald-700 leading-none">
+                                                                        ✓ {expected}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        )}
                                                     </td>
                                                 );
                                             })}
@@ -561,61 +543,28 @@ const StudentDalisa = () => {
                                 </tbody>
                             </table>
                         </div>
+                    )}
 
-                        {status === 'playing' && (
-                            <div className="mt-4 flex justify-end border-t border-slate-100 pt-4">
-                                <button
-                                    type="button"
-                                    onClick={handleFinish}
-                                    className="w-full sm:w-auto rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700 active:scale-[0.99]"
-                                >
-                                    ✓ පිළිතුරු පරීක්ෂා කරන්න · Check Answers
-                                </button>
-                            </div>
-                        )}
-                    </div>
-                </section>
-            )}
-
-            {/* Recent Practice History */}
-            {stats.history.length > 0 && (
-                <section className="app-card p-4 sm:p-6">
-                    <div className="border-b border-slate-100 pb-3 mb-4">
-                        <h3 className="text-base sm:text-lg font-bold leading-snug text-slate-900">මෑත පුහුණු වාර්තා</h3>
-                        <p className="text-xs font-semibold text-blue-700">Recent Practice Attempts</p>
-                    </div>
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                        {stats.history.slice(0, 6).map((item) => (
-                            <div
-                                key={item.id}
-                                className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5"
+                    {/* Action Bar while playing */}
+                    {status === 'playing' && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                            <button
+                                type="button"
+                                onClick={() => startLevel(activeLevel)}
+                                className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50 active:scale-[0.98]"
                             >
-                                <div className="min-w-0">
-                                    <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">
-                                        {item.modeLabel} · {item.size}×{item.size}
-                                    </p>
-                                    <p className="text-[11px] font-medium text-slate-500 mt-0.5">
-                                        ⏱ {formatDuration(item.timeSeconds)} ·{' '}
-                                        {new Date(item.date).toLocaleDateString('en-US', {
-                                            month: 'short',
-                                            day: 'numeric',
-                                        })}
-                                    </p>
-                                </div>
-                                <span
-                                    className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-black ${
-                                        item.percentage >= 80
-                                            ? 'bg-emerald-100 text-emerald-800'
-                                            : item.percentage >= 50
-                                            ? 'bg-amber-100 text-amber-800'
-                                            : 'bg-rose-100 text-rose-800'
-                                    }`}
-                                >
-                                    {item.correct}/{item.total} ({item.percentage}%)
-                                </span>
-                            </div>
-                        ))}
-                    </div>
+                                ↻ අලුත් අංක (Shuffle)
+                            </button>
+                            <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={handleSubmitAttempt}
+                                className="flex-1 sm:flex-none rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-3 text-sm font-extrabold text-white shadow-md shadow-blue-600/20 transition hover:from-blue-700 hover:to-indigo-700 active:scale-[0.98] disabled:opacity-60"
+                            >
+                                {submitting ? 'පරීක්ෂා කරමින්...' : 'පිළිතුරු පරීක්ෂා කරන්න (Check) ✓'}
+                            </button>
+                        </div>
+                    )}
                 </section>
             )}
         </div>

@@ -22,6 +22,7 @@ import StudentProfile from './pages/StudentProfile';
 import StudentDalisa from './pages/StudentDalisa';
 import Reports from './pages/Reports';
 import ClassDetails from './pages/ClassDetails';
+import DalisaTracker from './pages/DalisaTracker';
 
 const ProtectedRoute = ({ children, requiredRole }) => {
   const { user, role, loading } = useContext(AuthContext);
@@ -55,6 +56,7 @@ function App() {
         <Route path="attendance" element={<Attendance />} />
         <Route path="materials" element={<Materials />} />
         <Route path="marks" element={<Marks />} />
+        <Route path="dalisa" element={<DalisaTracker />} />
         <Route path="fees" element={<Fees />} />
         <Route path="reports" element={<Reports />} />
         <Route path="announcements" element={<Announcements />} />

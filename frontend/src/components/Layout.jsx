@@ -15,6 +15,7 @@ const Layout = () => {
         { name: 'Attendance', path: '/attendance', icon: 'attendance' },
         { name: 'Materials', path: '/materials', icon: 'materials' },
         { name: 'Marks', path: '/marks', icon: 'marks' },
+        { name: 'Dalisa Tracker', path: '/dalisa', icon: 'dalisa' },
         { name: 'Fees', path: '/fees', icon: 'fees' },
         { name: 'Reports', path: '/reports', icon: 'reports' },
         { name: 'Announcements', path: '/announcements', icon: 'announce' },
