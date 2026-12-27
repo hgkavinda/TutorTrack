@@ -132,7 +132,7 @@ const StudentAttendance = () => {
                 title="මගේ පැමිණීම"
                 description="මාසික සහ වාර්ෂික පන්ති පැමිණීමේ වාර්තාව."
             >
-                <div className="grid w-full grid-cols-[106px_1fr] gap-2 sm:flex sm:w-auto sm:items-center">
+                <div className="grid w-full grid-cols-[96px_1fr] gap-2 sm:flex sm:w-auto sm:items-center">
                     <div className="flex items-center justify-between gap-1 rounded-xl border border-slate-200/90 bg-white px-2.5 py-2 sm:px-3 sm:py-1.5 shadow-2xs">
                         <span className="text-[11px] sm:text-xs font-semibold text-slate-400">Year:</span>
                         <select

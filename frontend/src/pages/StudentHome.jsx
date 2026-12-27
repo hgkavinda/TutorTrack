@@ -185,8 +185,8 @@ const StudentHome = () => {
         <div className="animate-fade-in space-y-4 sm:space-y-5">
             {/* Mobile-First Personal Greeting */}
             <div className="flex flex-wrap items-end justify-between gap-2 px-0.5">
-                <div className="min-w-0">
-                    <h1 className="text-[22px] sm:text-3xl font-extrabold tracking-[-0.02em] text-slate-900 leading-tight">
+                <div className="min-w-0 w-full">
+                    <h1 className="text-[21px] sm:text-3xl font-extrabold tracking-[-0.02em] text-slate-900 leading-tight break-words">
                         ආයුබෝවන්, {firstName}
                     </h1>
                     <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500">
@@ -205,9 +205,9 @@ const StudentHome = () => {
             {/* ROW 1: Performance + Side-by-Side Attendance & Fees */}
             <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
                 {/* 1. Performance & Progress Card */}
-                <section className="app-card p-4 sm:p-6 lg:col-span-7 flex flex-col justify-between">
+                <section className="app-card min-w-0 p-4 sm:p-6 lg:col-span-7 flex flex-col justify-between">
                     <div>
-                        <div className="flex items-center justify-between gap-2 pb-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
                             <div className="min-w-0">
                                 <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
                                     ඔබේ ප්‍රගතිය
@@ -405,30 +405,30 @@ const StudentHome = () => {
                 </section>
 
                 {/* 2 & 3. Compact Side-by-Side Monthly Attendance & Monthly Fees Cards */}
-                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:col-span-5">
+                <div className="grid min-w-0 grid-cols-2 gap-2.5 sm:gap-4 lg:col-span-5">
                     {/* Monthly Attendance Quick Card */}
                     <Link
                         to="/student/attendance"
-                        className="app-card group p-4 sm:p-5 flex flex-col justify-between transition hover:border-blue-300/80 active:scale-[0.98]"
+                        className="app-card group min-w-0 p-3 sm:p-5 flex flex-col justify-between transition hover:border-blue-300/80 active:scale-[0.98]"
                     >
-                        <div>
+                        <div className="min-w-0">
                             <div className="flex items-start justify-between gap-1 pb-2">
                                 <div className="min-w-0">
-                                    <h2 className="text-sm sm:text-base font-bold leading-snug text-slate-900 whitespace-nowrap">
+                                    <h2 className="text-sm sm:text-base font-bold leading-snug text-slate-900 truncate">
                                         පැමිණීම
                                     </h2>
                                     <p className="text-[11px] font-semibold text-blue-600 truncate">
                                         {currentMonthLabel}
                                     </p>
                                 </div>
-                                <span className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600 text-sm font-bold">
+                                <span className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600 text-sm font-bold">
                                     →
                                 </span>
                             </div>
 
                             {data.attendance.totalEligibleSessions > 0 ? (
                                 <>
-                                    <p className="mt-2.5 text-3xl sm:text-4xl font-black tracking-tight text-slate-900 leading-none">
+                                    <p className="mt-2.5 text-2xl min-[380px]:text-3xl sm:text-4xl font-black tracking-tight text-slate-900 leading-none">
                                         {data.attendance.attendanceRate}%
                                     </p>
                                     <p className="mt-1 text-[11px] font-semibold text-slate-500">
@@ -437,7 +437,7 @@ const StudentHome = () => {
                                 </>
                             ) : (
                                 <div className="mt-2.5">
-                                    <span className="inline-flex items-center rounded-xl border border-blue-200/70 bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">
+                                    <span className="inline-flex max-w-full items-center rounded-xl border border-blue-200/70 bg-blue-50 px-2 py-1 text-[11px] sm:text-xs font-bold text-blue-700">
                                         සූදානම් · Ready
                                     </span>
                                     <p className="mt-1.5 text-[11px] font-medium text-slate-500 leading-snug">
@@ -463,9 +463,9 @@ const StudentHome = () => {
                                 </div>
                             </div>
                         ) : (
-                            <div className="mt-4 flex items-center justify-between border-t border-slate-100/90 pt-2.5 text-xs font-bold text-blue-600">
-                                <span>පැමිණීම බලන්න</span>
-                                <span>→</span>
+                            <div className="mt-4 flex items-center justify-between gap-1 border-t border-slate-100/90 pt-2.5 text-[11px] sm:text-xs font-bold text-blue-600">
+                                <span className="truncate">පැමිණීම බලන්න</span>
+                                <span className="shrink-0">→</span>
                             </div>
                         )}
                     </Link>
@@ -473,26 +473,26 @@ const StudentHome = () => {
                     {/* Monthly Fees Quick Card */}
                     <Link
                         to="/student/fees"
-                        className="app-card group p-4 sm:p-5 flex flex-col justify-between transition hover:border-blue-300/80 active:scale-[0.98]"
+                        className="app-card group min-w-0 p-3 sm:p-5 flex flex-col justify-between transition hover:border-blue-300/80 active:scale-[0.98]"
                     >
-                        <div>
+                        <div className="min-w-0">
                             <div className="flex items-start justify-between gap-1 pb-2">
                                 <div className="min-w-0">
-                                    <h2 className="text-sm sm:text-base font-bold leading-snug text-slate-900">
+                                    <h2 className="text-sm sm:text-base font-bold leading-snug text-slate-900 truncate">
                                         පන්ති ගාස්තු
                                     </h2>
                                     <p className="text-[11px] font-semibold text-blue-600 truncate">
                                         {currentMonthLabel}
                                     </p>
                                 </div>
-                                <span className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600 text-sm font-bold">
+                                <span className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600 text-sm font-bold">
                                     →
                                 </span>
                             </div>
 
                             {monthFeeStatus === 'Paid' ? (
                                 <div className="mt-2.5">
-                                    <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-200/70 bg-emerald-50 px-2.5 py-1 text-xs sm:text-sm font-extrabold text-emerald-700">
+                                    <span className="inline-flex max-w-full items-center gap-1 rounded-xl border border-emerald-200/70 bg-emerald-50 px-2 py-1 text-[11px] sm:text-sm font-extrabold text-emerald-700">
                                         ✓ ගෙවා ඇත
                                     </span>
                                     <p className="mt-1.5 text-[11px] font-semibold text-slate-500">
@@ -501,7 +501,7 @@ const StudentHome = () => {
                                 </div>
                             ) : monthFeeStatus === 'Waived' ? (
                                 <div className="mt-2.5">
-                                    <span className="inline-flex items-center gap-1 rounded-xl border border-blue-200/70 bg-blue-50 px-2.5 py-1 text-xs sm:text-sm font-extrabold text-blue-700">
+                                    <span className="inline-flex max-w-full items-center gap-1 rounded-xl border border-blue-200/70 bg-blue-50 px-2 py-1 text-[11px] sm:text-sm font-extrabold text-blue-700">
                                         Free Card
                                     </span>
                                     <p className="mt-1.5 text-[11px] font-semibold text-slate-500">
@@ -510,7 +510,7 @@ const StudentHome = () => {
                                 </div>
                             ) : monthFeeStatus === 'Unpaid' ? (
                                 <div className="mt-2.5">
-                                    <p className="text-xl sm:text-2xl font-black text-rose-600 whitespace-nowrap leading-none">
+                                    <p className="text-lg min-[380px]:text-xl sm:text-2xl font-black text-rose-600 break-words leading-tight">
                                         {money(data.fees.currentMonthAmount || data.fees.outstanding)}
                                     </p>
                                     <p className="mt-1 text-[11px] font-bold text-rose-700">
@@ -519,7 +519,7 @@ const StudentHome = () => {
                                 </div>
                             ) : (
                                 <div className="mt-2.5">
-                                    <span className="inline-flex items-center rounded-xl border border-slate-200/70 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700">
+                                    <span className="inline-flex max-w-full items-center rounded-xl border border-slate-200/70 bg-slate-50 px-2 py-1 text-[11px] sm:text-xs font-bold text-slate-700">
                                         සටහන් කර නැත
                                     </span>
                                     <p className="mt-1.5 text-[11px] font-medium text-slate-500 leading-snug">
@@ -529,9 +529,9 @@ const StudentHome = () => {
                             )}
                         </div>
 
-                        <div className="mt-4 border-t border-slate-100/90 pt-2.5 flex items-center justify-between text-[11px] font-semibold text-blue-600">
-                            <span>ගෙවීම් ඉතිහාසය</span>
-                            <span>→</span>
+                        <div className="mt-4 border-t border-slate-100/90 pt-2.5 flex items-center justify-between gap-1 text-[11px] font-semibold text-blue-600">
+                            <span className="truncate">ගෙවීම් ඉතිහාසය</span>
+                            <span className="shrink-0">→</span>
                         </div>
                     </Link>
                 </div>
@@ -540,13 +540,13 @@ const StudentHome = () => {
             {/* Dalisa Speed Maths Quick-Launch Strip */}
             <Link
                 to="/student/dalisa"
-                className="group flex items-center justify-between gap-3 rounded-[20px] border border-indigo-200/60 bg-gradient-to-r from-indigo-50/90 via-blue-50/80 to-sky-50/80 px-4 py-3.5 sm:px-5 sm:py-4 shadow-[0_4px_16px_-6px_rgba(37,99,235,0.12)] transition hover:border-indigo-300/80 active:scale-[0.985]"
+                className="group flex w-full min-w-0 items-center justify-between gap-3 rounded-[20px] border border-indigo-200/60 bg-gradient-to-r from-indigo-50/90 via-blue-50/80 to-sky-50/80 px-3.5 py-3.5 sm:px-5 sm:py-4 shadow-[0_4px_16px_-6px_rgba(37,99,235,0.12)] transition hover:border-indigo-300/80 active:scale-[0.985]"
             >
-                <div className="flex items-center gap-3 min-w-0">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-sm shadow-blue-600/25">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <span className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-sm shadow-blue-600/25">
                         <Icon name="dalisa" size={20} />
                     </span>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                         <p className="text-sm sm:text-base font-extrabold text-slate-900 leading-tight truncate">
                             දැලිස වගු · Speed Maths
                         </p>
@@ -564,7 +564,7 @@ const StudentHome = () => {
             {/* ROW 2: My Classes Schedule & Study Materials / Tutes */}
             <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-2">
                 {/* 4. My Classes & Schedule */}
-                <section className="app-card p-4 sm:p-6">
+                <section className="app-card min-w-0 p-4 sm:p-6">
                     <div className="border-b border-slate-100 pb-3">
                         <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
                             මගේ පන්ති සහ කාලසටහන
@@ -586,7 +586,7 @@ const StudentHome = () => {
                                             {classItem.subject} · {classItem.location || 'Main Hall'}
                                         </p>
                                     </div>
-                                    <span className="self-start sm:self-center inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-800 shrink-0">
+                                    <span className="self-start sm:self-center inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-800 shrink-0">
                                         <span>📅</span>
                                         <span>
                                             {classItem.day}s · {classItem.startTime} - {classItem.endTime}
@@ -601,9 +601,9 @@ const StudentHome = () => {
                 </section>
 
                 {/* 5. Study Materials / Tutes */}
-                <section className="app-card p-4 sm:p-6">
+                <section className="app-card min-w-0 p-4 sm:p-6">
                     <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                        <div>
+                        <div className="min-w-0">
                             <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
                                 පාඩම් නිබන්ධන
                             </h2>
@@ -613,7 +613,7 @@ const StudentHome = () => {
                             <button
                                 type="button"
                                 onClick={openAllMaterialsModal}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700 transition hover:bg-blue-100"
+                                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700 transition hover:bg-blue-100"
                             >
                                 <span>සියල්ල ({data.totalMaterialsCount ?? materials.length})</span>
                                 <span>→</span>

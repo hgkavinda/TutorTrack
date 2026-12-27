@@ -254,30 +254,30 @@ const StudentProfile = () => {
             </StudentPageHeader>
 
             {/* Mobile-First Segmented Tab Switcher */}
-            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-200/65 p-1 sm:inline-grid sm:w-auto">
+            <div className="grid w-full grid-cols-2 gap-1 rounded-2xl bg-slate-200/65 p-1 sm:inline-grid sm:w-auto">
                 <button
                     type="button"
                     onClick={() => setActiveTab('profile')}
-                    className={`flex items-center justify-center gap-2 rounded-xl px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap transition-all active:scale-[0.98] ${
+                    className={`flex min-w-0 items-center justify-center gap-1.5 sm:gap-2 rounded-xl px-2 sm:px-5 py-2.5 text-[11px] sm:text-sm font-bold transition-all active:scale-[0.98] ${
                         activeTab === 'profile'
                             ? 'bg-white text-blue-700 shadow-xs'
                             : 'text-slate-600 hover:text-slate-900'
                     }`}
                 >
-                    <Icon name="user" size={16} />
-                    <span>මගේ විස්තර · Profile</span>
+                    <Icon name="user" size={15} className="shrink-0" />
+                    <span className="truncate">මගේ විස්තර · Profile</span>
                 </button>
                 <button
                     type="button"
                     onClick={() => setActiveTab('security')}
-                    className={`flex items-center justify-center gap-2 rounded-xl px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap transition-all active:scale-[0.98] ${
+                    className={`flex min-w-0 items-center justify-center gap-1.5 sm:gap-2 rounded-xl px-2 sm:px-5 py-2.5 text-[11px] sm:text-sm font-bold transition-all active:scale-[0.98] ${
                         activeTab === 'security'
                             ? 'bg-white text-blue-700 shadow-xs'
                             : 'text-slate-600 hover:text-slate-900'
                     }`}
                 >
-                    <Icon name="settings" size={16} />
-                    <span>මුරපදය · Password</span>
+                    <Icon name="settings" size={15} className="shrink-0" />
+                    <span className="truncate">මුරපදය · Password</span>
                 </button>
             </div>
 

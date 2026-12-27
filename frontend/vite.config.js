@@ -10,6 +10,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
+      workbox: {
+        cleanupOutdatedCaches: true,
+        navigateFallbackDenylist: [/^\/api\//, /\.(?:png|jpg|jpeg|webp|svg|mp4|ico)$/i],
+      },
       manifest: {
         name: 'TutorTrack Teacher Dashboard',
         short_name: 'TutorTrack',
