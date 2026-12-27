@@ -25,9 +25,9 @@ const GradeLeaderboardCard = ({ grade, leaderboard = [], myWeeklyRank, gradePart
                 <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/70 bg-white">
                     {leaderboard.map((entry, idx) => (
                         <div
-                            key={entry.studentId}
+                            key={entry.rankKey || idx}
                             className={`flex items-center justify-between gap-2.5 p-3 sm:px-4 ${
-                                idx === 0 ? 'bg-amber-50/45' : ''
+                                entry.isMe ? 'bg-blue-50/70' : idx === 0 ? 'bg-amber-50/45' : ''
                             }`}
                         >
                             <div className="flex items-center gap-2.5 min-w-0">
@@ -55,6 +55,11 @@ const GradeLeaderboardCard = ({ grade, leaderboard = [], myWeeklyRank, gradePart
                                 <div className="min-w-0">
                                     <p className="truncate text-xs sm:text-sm font-bold text-slate-900">
                                         {entry.fullName}
+                                        {entry.isMe && (
+                                            <span className="ml-1.5 inline-flex items-center rounded-md bg-blue-100 px-1.5 py-0.5 text-[10px] font-extrabold text-blue-700">
+                                                ඔබ
+                                            </span>
+                                        )}
                                     </p>
                                     <p className="text-[10px] sm:text-[11px] font-medium text-slate-500">
                                         {entry.avgPercentage}% avg

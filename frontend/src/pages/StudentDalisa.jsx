@@ -469,13 +469,13 @@ const StudentDalisa = () => {
                             <table className="mx-auto border-separate border-spacing-1.5 sm:border-spacing-2">
                                 <thead>
                                     <tr>
-                                        <th className="h-11 w-14 sm:h-12 sm:w-16 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-xs sm:text-sm font-black text-white shadow-xs">
+                                        <th className="h-10 w-12 min-[390px]:h-11 min-[390px]:w-14 sm:h-12 sm:w-16 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-xs sm:text-sm font-black text-white shadow-xs">
                                             {activeLevel.symbol}
                                         </th>
                                         {board.cols.map((colVal, cIdx) => (
                                             <th
                                                 key={cIdx}
-                                                className="h-11 w-14 sm:h-12 sm:w-16 rounded-xl border border-blue-200/80 bg-blue-50/90 text-xs sm:text-sm font-black text-blue-900"
+                                                className="h-10 w-12 min-[390px]:h-11 min-[390px]:w-14 sm:h-12 sm:w-16 rounded-xl border border-blue-200/80 bg-blue-50/90 text-xs sm:text-sm font-black text-blue-900"
                                             >
                                                 {formatHeaderNum(colVal)}
                                             </th>
@@ -485,7 +485,7 @@ const StudentDalisa = () => {
                                 <tbody>
                                     {board.rows.map((rowVal, rIdx) => (
                                         <tr key={rIdx}>
-                                            <th className="h-11 w-14 sm:h-12 sm:w-16 rounded-xl border border-indigo-200/80 bg-indigo-50/90 text-xs sm:text-sm font-black text-indigo-900">
+                                            <th className="h-10 w-12 min-[390px]:h-11 min-[390px]:w-14 sm:h-12 sm:w-16 rounded-xl border border-indigo-200/80 bg-indigo-50/90 text-xs sm:text-sm font-black text-indigo-900">
                                                 {formatHeaderNum(rowVal, activeLevel.rowSuffix || '')}
                                             </th>
                                             {board.cols.map((colVal, cIdx) => {
@@ -515,11 +515,11 @@ const StudentDalisa = () => {
                                                                     handleCellKeyDown(e, rIdx, cIdx)
                                                                 }
                                                                 aria-label={`Row ${rowVal} ${activeLevel.symbol} Column ${colVal}`}
-                                                                className="h-11 w-14 sm:h-12 sm:w-16 rounded-xl border border-slate-200 bg-white text-center text-sm sm:text-base font-extrabold text-slate-900 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20"
+                                                                className="h-10 w-12 min-[390px]:h-11 min-[390px]:w-14 sm:h-12 sm:w-16 rounded-xl border border-slate-200 bg-white text-center text-sm sm:text-base font-extrabold text-slate-900 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20"
                                                             />
                                                         ) : (
                                                             <div
-                                                                className={`flex h-11 w-14 sm:h-12 sm:w-16 flex-col items-center justify-center rounded-xl border text-center ${
+                                                                className={`flex h-10 w-12 min-[390px]:h-11 min-[390px]:w-14 sm:h-12 sm:w-16 flex-col items-center justify-center rounded-xl border text-center ${
                                                                     isCorrect
                                                                         ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
                                                                         : 'border-rose-300 bg-rose-50 text-rose-700'

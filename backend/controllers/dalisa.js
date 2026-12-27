@@ -1,8 +1,17 @@
+const mongoose = require('mongoose');
 const asyncHandler = require('../middleware/asyncHandler');
 const DalisaAttempt = require('../models/DalisaAttempt');
 const DalisaSetting = require('../models/DalisaSetting');
 const Student = require('../models/Student');
 const Enrollment = require('../models/Enrollment');
+
+const ALLOWED_MODE_IDS = new Set([
+    'add-basic', 'sub-basic', 'mul-basic', 'mul-12', 'dir-add', 'dir-sub', 'dir-mul', 'junior-boss',
+    'add-mid', 'mul-mid', 'dir-add-mid', 'dir-sub-mid', 'dir-mul-mid', 'squares-add', 'dir-div-mid', 'mid-boss',
+    'ol-dir-add', 'ol-dir-sub', 'ol-dir-mul', 'ol-dir-div', 'ol-algebra', 'ol-squares', 'ol-percent', 'ol-boss',
+]);
+const ALLOWED_GRADES = new Set(['6', '7', '8', '9', '10', '11']);
+const WEEK_KEY_REGEX = /^\d{4}-W\d{2}$/;
 
 // Compute ISO Week key (e.g. "2026-W50") in Sri Lanka time (+05:30)
 const getSriLankaWeekKey = (dateInput = new Date()) => {
@@ -30,7 +39,7 @@ const getRankInfo = (xp) => {
 
 const buildGradeLeaderboard = async (grade, weekKey, limit = 5) => {
     const attempts = await DalisaAttempt.find({ grade: String(grade), weekKey })
-        .populate('student', 'fullName studentId grade profilePhoto')
+        .populate('student', 'fullName grade profilePhoto')
         .lean();
 
     const byStudent = new Map();
@@ -40,9 +49,7 @@ const buildGradeLeaderboard = async (grade, weekKey, limit = 5) => {
         if (!byStudent.has(id)) {
             byStudent.set(id, {
                 studentId: id,
-                code: a.student.studentId,
                 fullName: a.student.fullName,
-                grade: a.student.grade,
                 profilePhoto: a.student.profilePhoto || '',
                 weeklyXp: 0,
                 attempts: 0,
@@ -136,6 +143,16 @@ exports.getStudentOverview = asyncHandler(async (req, res) => {
         (item) => item.studentId === String(student._id)
     );
 
+    const leaderboard = leaderboardData.top.map((item, idx) => ({
+        rankKey: `rank-${idx + 1}`,
+        isMe: item.studentId === String(student._id),
+        fullName: item.fullName,
+        profilePhoto: item.profilePhoto,
+        weeklyXp: item.weeklyXp,
+        avgPercentage: item.avgPercentage,
+        bestTime: item.bestTime,
+    }));
+
     res.status(200).json({
         success: true,
         data: {
@@ -150,7 +167,7 @@ exports.getStudentOverview = asyncHandler(async (req, res) => {
             unlockedLevel: Math.min(8, highestPassedLevel + 1),
             levelBests,
             recentAttempts: allAttempts.slice(0, 10),
-            leaderboard: leaderboardData.top,
+            leaderboard,
             myWeeklyRank: myRankIndex >= 0 ? myRankIndex + 1 : null,
             gradeParticipants: leaderboardData.allRanked.length,
         },
@@ -166,16 +183,18 @@ exports.submitAttempt = asyncHandler(async (req, res) => {
     const size = Number(req.body.size);
     const correct = Number(req.body.correct);
     const total = Number(req.body.total);
-    const timeSeconds = Math.max(1, Math.round(Number(req.body.timeSeconds || 1)));
+    const rawTime = Number(req.body.timeSeconds ?? 1);
+    const timeSeconds = Number.isFinite(rawTime) ? Math.min(3600, Math.max(1, Math.round(rawTime))) : NaN;
     const modeId = String(req.body.modeId || '').trim();
-    const modeLabel = String(req.body.modeLabel || modeId).trim();
+    const modeLabel = String(req.body.modeLabel || modeId).trim().slice(0, 80);
 
     if (
         !Number.isInteger(level) || level < 1 || level > 12 ||
         !Number.isInteger(size) || size < 3 || size > 8 ||
         !Number.isInteger(total) || total < 1 || total > 64 ||
         !Number.isInteger(correct) || correct < 0 || correct > total ||
-        !modeId
+        !Number.isFinite(timeSeconds) ||
+        !ALLOWED_MODE_IDS.has(modeId)
     ) {
         return res.status(400).json({ success: false, error: 'Invalid Dalisa attempt payload' });
     }
@@ -231,6 +250,16 @@ exports.getTeacherTracker = asyncHandler(async (req, res) => {
     const weekKey = String(req.query.weekKey || getSriLankaWeekKey()).trim();
     const gradeFilter = req.query.grade ? String(req.query.grade).trim() : '';
     const classId = req.query.classId ? String(req.query.classId).trim() : '';
+
+    if (!WEEK_KEY_REGEX.test(weekKey)) {
+        return res.status(400).json({ success: false, error: 'Invalid weekKey format' });
+    }
+    if (gradeFilter && !ALLOWED_GRADES.has(gradeFilter)) {
+        return res.status(400).json({ success: false, error: 'Invalid grade filter' });
+    }
+    if (classId && !mongoose.isValidObjectId(classId)) {
+        return res.status(400).json({ success: false, error: 'Invalid classId' });
+    }
 
     const studentQuery = { status: 'active' };
     if (gradeFilter) studentQuery.grade = gradeFilter;

@@ -1,30 +1,11 @@
 import { useEffect, useState } from 'react';
 import api from '../api/client';
 import StudentPageHeader from '../components/StudentPageHeader';
+import GradeSummaryPanel from '../components/student/GradeSummaryPanel';
+import PeriodFilterControls from '../components/student/PeriodFilterControls';
+import { getGradeMeta, getMonthPart, getOLGrade } from '../utils/studentGrades';
 
 const PAGE_SIZE = 5;
-
-const MONTH_OPTIONS = [
-    { value: 'all', label: 'All Months · සියලුම මාස' },
-    { value: '01', label: 'January · ජනවාරි' },
-    { value: '02', label: 'February · පෙබරවාරි' },
-    { value: '03', label: 'March · මාර්තු' },
-    { value: '04', label: 'April · අප්‍රේල්' },
-    { value: '05', label: 'May · මැයි' },
-    { value: '06', label: 'June · ජූනි' },
-    { value: '07', label: 'July · ජූලි' },
-    { value: '08', label: 'August · අගෝස්තු' },
-    { value: '09', label: 'September · සැප්තැම්බර්' },
-    { value: '10', label: 'October · ඔක්තෝබර්' },
-    { value: '11', label: 'November · නොවැම්බර්' },
-    { value: '12', label: 'December · දෙසැම්බර්' },
-];
-
-const getMonthPart = (value) => {
-    if (!value) return '';
-    const d = new Date(value);
-    return String(d.getMonth() + 1).padStart(2, '0');
-};
 
 const CATEGORIES = [
     { id: 'all', label: 'සියල්ල · All', types: null },
@@ -65,51 +46,6 @@ const scoreTone = (percentage) => {
     return 'text-rose-700 bg-rose-50 border-rose-300';
 };
 
-const getOLGrade = (score) => {
-    const n = Number(score || 0);
-    if (n >= 75) return 'A';
-    if (n >= 65) return 'B';
-    if (n >= 50) return 'C';
-    if (n >= 35) return 'S';
-    return 'F';
-};
-
-const getGradeMeta = (grade) => {
-    if (grade === 'A') {
-        return {
-            label: 'විශිෂ්ට මට්ටම 🌟',
-            pillClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-            badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-300',
-        };
-    }
-    if (grade === 'B') {
-        return {
-            label: 'ඉතා හොඳ මට්ටම',
-            pillClass: 'bg-blue-50 text-blue-700 border-blue-200',
-            badgeClass: 'bg-blue-50 text-blue-700 border-blue-300',
-        };
-    }
-    if (grade === 'C') {
-        return {
-            label: 'හොඳ මට්ටම',
-            pillClass: 'bg-amber-50 text-amber-800 border-amber-200',
-            badgeClass: 'bg-amber-50 text-amber-800 border-amber-300',
-        };
-    }
-    if (grade === 'S' || grade === 'D') {
-        return {
-            label: 'සාමාන්‍ය මට්ටම',
-            pillClass: 'bg-orange-50 text-orange-800 border-orange-200',
-            badgeClass: 'bg-orange-50 text-orange-800 border-orange-300',
-        };
-    }
-    return {
-        label: 'අවධානය යොමු කරන්න',
-        pillClass: 'bg-rose-50 text-rose-700 border-rose-200',
-        badgeClass: 'bg-rose-50 text-rose-700 border-rose-300',
-    };
-};
-
 const RatingCard = ({ rating, subjectResults = [] }) => {
     const latestSubjectResult = subjectResults[0] || null;
     const previousSubjectResult = subjectResults[1] || null;
@@ -135,8 +71,8 @@ const RatingCard = ({ rating, subjectResults = [] }) => {
             : null;
 
     return (
-        <article className="app-card p-4 sm:p-6 text-slate-900">
-            <div className="flex items-center justify-between gap-2 pb-3">
+        <article className="app-card min-w-0 p-4 sm:p-6 text-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
                 <div className="min-w-0">
                     <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900 truncate">
                         සමස්ත ප්‍රගතිය
@@ -150,138 +86,16 @@ const RatingCard = ({ rating, subjectResults = [] }) => {
                 </span>
             </div>
 
-            <div className="mt-2 flex items-start justify-between gap-2">
-                <div>
-                    <div className="flex items-center gap-2.5 sm:gap-3">
-                        <div className="flex items-baseline gap-0.5 leading-none">
-                            <span className="text-4xl sm:text-5xl font-black tracking-tight text-blue-600">
-                                {avgScore}%
-                            </span>
-                        </div>
-                        <span
-                            className={`inline-flex items-center justify-center rounded-xl border px-3 py-1 text-sm sm:text-base font-black ${gradeMeta.badgeClass}`}
-                        >
-                            Grade {displayGrade}
-                        </span>
-                    </div>
-                    <p className="mt-1.5 text-[11px] font-semibold text-slate-500">
-                        සාමාන්‍ය ලකුණු · Average Marks
-                        {subjectResults.length > 0 ? ` (විභාග ${subjectResults.length})` : ''}
-                    </p>
-                </div>
-            </div>
-
-            {/* Visual Grade Scale Bar — Sri Lankan O/L boundaries (F:0-34, S:35-49, C:50-64, B:65-74, A:75-100) */}
-            <div className="mt-4 px-0.5">
-                <div className="relative">
-                    <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                        <div className="w-[35%] bg-rose-400" />
-                        <div className="w-[15%] bg-orange-400" />
-                        <div className="w-[15%] bg-amber-400" />
-                        <div className="w-[10%] bg-sky-400" />
-                        <div className="w-[25%] bg-emerald-500" />
-                    </div>
-                    <div
-                        className="absolute top-1/2 -mt-2 h-4 w-4 rounded-full bg-slate-900 border-[2.5px] border-white shadow-md"
-                        style={{
-                            left: `${Math.max(3, Math.min(97, Number(avgScore) || 0))}%`,
-                            transform: 'translateX(-50%)',
-                        }}
-                    />
-                </div>
-                <div className="mt-1.5 flex text-[10px] sm:text-[11px] font-extrabold text-slate-400">
-                    <span className="w-[35%] text-center">F</span>
-                    <span className="w-[15%] text-center">S</span>
-                    <span className="w-[15%] text-center">C</span>
-                    <span className="w-[10%] text-center">B</span>
-                    <span className="w-[25%] text-center">A</span>
-                </div>
-            </div>
-
-            {/* 3 Perfectly Aligned Side-by-Side Tiles (Mobile & Desktop) */}
-            <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
-                <div className="rounded-2xl bg-slate-50/90 border border-slate-200/60 px-2 py-2.5 sm:p-3.5 text-center">
-                    <p className="text-base sm:text-2xl font-black text-slate-900 leading-none">
-                        {latestPct != null ? `${latestPct}%` : '—'}
-                    </p>
-                    <p className="mt-1.5 text-[10px] sm:text-xs font-bold text-slate-700 leading-tight">
-                        අවසන් විභාගය
-                    </p>
-                    <p className="mt-0.5 text-[9.5px] sm:text-[11px] font-medium text-slate-400 leading-tight">
-                        Latest
-                    </p>
-                </div>
-
-                <div className="rounded-2xl bg-slate-50/90 border border-slate-200/60 px-2 py-2.5 sm:p-3.5 text-center">
-                    <p className="text-base sm:text-2xl font-black text-slate-900 leading-none">
-                        {latestSubjectResult?.gradeRank && latestSubjectResult?.cohortSize
-                            ? `${latestSubjectResult.gradeRank}/${latestSubjectResult.cohortSize}`
-                            : '—'}
-                    </p>
-                    <p className="mt-1.5 text-[10px] sm:text-xs font-bold text-slate-700 leading-tight">ස්ථානය</p>
-                    <p className="mt-0.5 text-[9.5px] sm:text-[11px] font-medium text-slate-400 leading-tight truncate">
-                        {latestSubjectResult?.gradeRank && latestSubjectResult?.cohortSize
-                            ? `ළමුන් ${latestSubjectResult.cohortSize}න්`
-                            : 'Rank'}
-                    </p>
-                </div>
-
-                <div
-                    className={`rounded-2xl border px-2 py-2.5 sm:p-3.5 text-center ${
-                        scoreDiff > 0
-                            ? 'bg-emerald-50/75 border-emerald-200/70'
-                            : scoreDiff < 0
-                            ? 'bg-rose-50/75 border-rose-200/70'
-                            : 'bg-slate-50/90 border-slate-200/60'
-                    }`}
-                >
-                    <p
-                        className={`text-base sm:text-2xl font-black leading-none ${
-                            scoreDiff > 0
-                                ? 'text-emerald-700'
-                                : scoreDiff < 0
-                                ? 'text-rose-700'
-                                : 'text-slate-800'
-                        }`}
-                    >
-                        {scoreDiff == null
-                            ? '—'
-                            : scoreDiff > 0
-                            ? `+${scoreDiff}%`
-                            : scoreDiff < 0
-                            ? `${scoreDiff}%`
-                            : '0%'}
-                    </p>
-                    <p
-                        className={`mt-1.5 text-[10px] sm:text-xs font-bold leading-tight ${
-                            scoreDiff > 0
-                                ? 'text-emerald-800'
-                                : scoreDiff < 0
-                                ? 'text-rose-800'
-                                : 'text-slate-700'
-                        }`}
-                    >
-                        {scoreDiff == null
-                            ? 'පළමු විභාගය'
-                            : scoreDiff > 0
-                            ? 'වැඩිවී ඇත ▲'
-                            : scoreDiff < 0
-                            ? 'අඩුවී ඇත ▼'
-                            : 'ස්ථාවරයි'}
-                    </p>
-                    <p
-                        className={`mt-0.5 text-[9.5px] sm:text-[11px] font-medium leading-tight ${
-                            scoreDiff > 0
-                                ? 'text-emerald-700/75'
-                                : scoreDiff < 0
-                                ? 'text-rose-700/75'
-                                : 'text-slate-400'
-                        }`}
-                    >
-                        vs Last
-                    </p>
-                </div>
-            </div>
+            <GradeSummaryPanel
+                avgScore={avgScore}
+                displayGrade={displayGrade}
+                gradeMeta={gradeMeta}
+                examCount={subjectResults.length}
+                latestPct={latestPct}
+                latestRank={latestSubjectResult?.gradeRank}
+                cohortSize={latestSubjectResult?.cohortSize}
+                scoreDiff={scoreDiff}
+            />
         </article>
     );
 };
@@ -542,43 +356,17 @@ const StudentResults = () => {
                 title="මගේ ප්‍රතිඵල"
                 description="ඔබගේ සියලුම විභාග ලකුණු, පන්තියේ ස්ථානය සහ ප්‍රගති වාර්තාව."
             >
-                <div className="grid w-full grid-cols-[96px_1fr] gap-2 sm:flex sm:w-auto sm:items-center">
-                    <div className="flex items-center justify-between gap-1 rounded-xl border border-slate-200/90 bg-white px-2.5 py-2 sm:px-3 sm:py-1.5 shadow-2xs">
-                        <span className="text-[11px] sm:text-xs font-semibold text-slate-400">Year:</span>
-                        <select
-                            aria-label="Select academic year"
-                            value={year}
-                            onChange={(e) => setYear(Number(e.target.value))}
-                            className="border-none bg-transparent py-0 pr-0.5 text-xs sm:text-sm font-extrabold text-slate-900 outline-none focus:ring-0 cursor-pointer"
-                        >
-                            {yearOptions.map((y) => (
-                                <option key={y} value={y}>
-                                    {y}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-
-                    <div className="flex min-w-0 items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-2.5 py-2 sm:px-3 sm:py-1.5 shadow-2xs">
-                        <span className="shrink-0 text-[11px] sm:text-xs font-semibold text-slate-400">Month:</span>
-                        <select
-                            aria-label="Select month"
-                            value={selectedMonth}
-                            onChange={(e) => {
-                                setSelectedMonth(e.target.value);
-                                setActiveCategoryId('all');
-                                setPage(1);
-                            }}
-                            className="w-full min-w-0 truncate border-none bg-transparent py-0 pr-1 text-xs sm:text-sm font-bold text-slate-900 outline-none focus:ring-0 cursor-pointer"
-                        >
-                            {MONTH_OPTIONS.map((m) => (
-                                <option key={m.value} value={m.value}>
-                                    {m.label}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                </div>
+                <PeriodFilterControls
+                    year={year}
+                    yearOptions={yearOptions}
+                    onYearChange={setYear}
+                    month={selectedMonth}
+                    onMonthChange={(val) => {
+                        setSelectedMonth(val);
+                        setActiveCategoryId('all');
+                        setPage(1);
+                    }}
+                />
             </StudentPageHeader>
 
             {error && (

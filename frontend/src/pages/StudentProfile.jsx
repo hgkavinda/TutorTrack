@@ -3,7 +3,6 @@ import api from '../api/client';
 import { AuthContext } from '../context/AuthContextValue';
 import StudentPageHeader from '../components/StudentPageHeader';
 import Icon from '../components/Icon';
-import BrandLogo from '../components/BrandLogo';
 
 const compressPhotoToDataUrl = (file) =>
     new Promise((resolve, reject) => {
@@ -295,8 +294,12 @@ const StudentProfile = () => {
                             {/* Card Header */}
                             <div className="relative flex items-center justify-between gap-2 border-b border-white/10 pb-4">
                                 <div className="flex items-center gap-2.5 min-w-0">
-                                    <div className="flex shrink-0 items-center justify-center rounded-xl bg-white px-1.5 py-0.5 shadow-xs">
-                                        <BrandLogo size="sm" />
+                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-xs">
+                                        <img
+                                            src="/hgk-mathematics-monogram.png"
+                                            alt="HGK Maths"
+                                            className="h-7 w-7 object-contain"
+                                        />
                                     </div>
                                     <div className="min-w-0">
                                         <p className="text-[10px] font-extrabold tracking-wide uppercase text-blue-300">TutorTrack LMS</p>
@@ -446,7 +449,7 @@ const StudentProfile = () => {
                     <div className="space-y-5 sm:space-y-6 lg:col-span-2">
                         {/* 1. Personal & Academic Details */}
                         <div className="app-card p-4 sm:p-6">
-                            <div className="border-b border-slate-100 pb-3 mb-4">
+                            <div className="mb-3">
                                 <h3 className="text-base sm:text-lg font-bold leading-snug text-slate-900">පෞද්ගලික සහ අධ්‍යයන තොරතුරු</h3>
                                 <p className="text-xs font-semibold text-blue-700">Personal & Academic Details</p>
                             </div>
@@ -495,7 +498,7 @@ const StudentProfile = () => {
 
                         {/* 2. Guardian & Contact Info */}
                         <div className="app-card p-4 sm:p-6">
-                            <div className="border-b border-slate-100 pb-3 mb-4">
+                            <div className="mb-3">
                                 <h3 className="text-base sm:text-lg font-bold leading-snug text-slate-900">දෙමාපිය / භාරකරු තොරතුරු</h3>
                                 <p className="text-xs font-semibold text-blue-700">Guardian Contact Details</p>
                             </div>
@@ -541,7 +544,7 @@ const StudentProfile = () => {
 
                         {/* 3. Enrolled Classes */}
                         <div className="app-card p-4 sm:p-6">
-                            <div className="border-b border-slate-100 pb-3 mb-4">
+                            <div className="mb-3">
                                 <h3 className="text-base sm:text-lg font-bold leading-snug text-slate-900">සම්බන්ධ වී සිටින පන්ති</h3>
                                 <p className="text-xs font-semibold text-blue-700">Enrolled Classes & Schedule</p>
                             </div>
@@ -595,7 +598,7 @@ const StudentProfile = () => {
             {activeTab === 'security' && (
                 <div className="max-w-xl mx-auto">
                     <div className="app-card p-4 sm:p-6">
-                        <div className="flex items-center gap-3 border-b border-slate-100 pb-4 mb-5">
+                        <div className="flex items-center gap-3 mb-4">
                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 border border-blue-100 text-blue-700">
                                 <Icon name="settings" size={19} />
                             </span>

@@ -4,6 +4,8 @@ import api from '../api/client';
 import TeacherHeroBanner from '../components/TeacherHeroBanner';
 import Icon from '../components/Icon';
 import AllMaterialsModal from '../components/StudentHome/AllMaterialsModal';
+import GradeSummaryPanel from '../components/student/GradeSummaryPanel';
+import { getGradeMeta, getOLGrade } from '../utils/studentGrades';
 
 const money = (value) => `Rs. ${Number(value || 0).toLocaleString()}`;
 
@@ -24,60 +26,13 @@ const extractGoogleDriveId = (url) => {
 const toDownloadHref = (raw) => {
     const safe = toSafeHref(raw);
     const driveId = extractGoogleDriveId(safe);
-    if (driveId) return `https://drive.google.com/uc?export=download&id=${driveId}`;
-    return safe;
+    return driveId ? `https://drive.google.com/uc?export=download&id=${driveId}` : safe;
 };
 
 const toPreviewHref = (raw) => {
     const safe = toSafeHref(raw);
     const driveId = extractGoogleDriveId(safe);
-    if (driveId) return `https://drive.google.com/file/d/${driveId}/preview`;
-    return safe;
-};
-
-const getOLGrade = (score) => {
-    const n = Number(score || 0);
-    if (n >= 75) return 'A';
-    if (n >= 65) return 'B';
-    if (n >= 50) return 'C';
-    if (n >= 35) return 'S';
-    return 'F';
-};
-
-const getGradeMeta = (grade) => {
-    if (grade === 'A') {
-        return {
-            label: 'විශිෂ්ට මට්ටම 🌟',
-            pillClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-            badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-300',
-        };
-    }
-    if (grade === 'B') {
-        return {
-            label: 'ඉතා හොඳ මට්ටම',
-            pillClass: 'bg-blue-50 text-blue-700 border-blue-200',
-            badgeClass: 'bg-blue-50 text-blue-700 border-blue-300',
-        };
-    }
-    if (grade === 'C') {
-        return {
-            label: 'හොඳ මට්ටම',
-            pillClass: 'bg-amber-50 text-amber-800 border-amber-200',
-            badgeClass: 'bg-amber-50 text-amber-800 border-amber-300',
-        };
-    }
-    if (grade === 'S' || grade === 'D') {
-        return {
-            label: 'සාමාන්‍ය මට්ටම',
-            pillClass: 'bg-orange-50 text-orange-800 border-orange-200',
-            badgeClass: 'bg-orange-50 text-orange-800 border-orange-300',
-        };
-    }
-    return {
-        label: 'අවධානය යොමු කරන්න',
-        pillClass: 'bg-rose-50 text-rose-700 border-rose-200',
-        badgeClass: 'bg-rose-50 text-rose-700 border-rose-300',
-    };
+    return driveId ? `https://drive.google.com/file/d/${driveId}/preview` : safe;
 };
 
 const StudentHome = () => {
@@ -89,15 +44,11 @@ const StudentHome = () => {
     const [materialSearch, setMaterialSearch] = useState('');
 
     useEffect(() => {
-        const loadDashboard = async () => {
-            try {
-                const response = await api.get('/student-portal/dashboard');
-                setData(response.data.data);
-            } catch (requestError) {
-                setError(requestError.response?.data?.error || 'Failed to load dashboard');
-            }
-        };
-        loadDashboard();
+        api.get('/student-portal/dashboard')
+            .then((response) => setData(response.data.data))
+            .catch((requestError) =>
+                setError(requestError.response?.data?.error || 'Failed to load dashboard')
+            );
     }, []);
 
     const openAllMaterialsModal = async () => {
@@ -131,6 +82,7 @@ const StudentHome = () => {
             </div>
         );
     }
+
     if (!data) {
         return (
             <div className="animate-pulse space-y-4 sm:space-y-5">
@@ -138,21 +90,12 @@ const StudentHome = () => {
                     <div className="h-7 w-48 rounded-xl bg-slate-200/80" />
                     <div className="h-4 w-56 rounded-lg bg-slate-200/60" />
                 </div>
-                <div className="h-[104px] sm:h-[124px] w-full rounded-[22px] bg-slate-200/80" />
+                <div className="h-[136px] sm:h-[178px] w-full rounded-[22px] bg-slate-200/80" />
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                    <div className="h-[260px] rounded-[20px] bg-white border border-slate-200/60 p-5 lg:col-span-7 space-y-4">
-                        <div className="h-5 w-32 rounded-lg bg-slate-200/80" />
-                        <div className="h-12 w-44 rounded-xl bg-slate-200/70" />
-                        <div className="h-3 w-full rounded-full bg-slate-200/60" />
-                        <div className="grid grid-cols-3 gap-2.5 pt-2">
-                            <div className="h-20 rounded-2xl bg-slate-100" />
-                            <div className="h-20 rounded-2xl bg-slate-100" />
-                            <div className="h-20 rounded-2xl bg-slate-100" />
-                        </div>
-                    </div>
+                    <div className="h-[240px] rounded-[20px] bg-white border border-slate-200/60 p-5 lg:col-span-7" />
                     <div className="grid grid-cols-2 gap-3 lg:col-span-5">
-                        <div className="h-[180px] rounded-[20px] bg-white border border-slate-200/60 p-4" />
-                        <div className="h-[180px] rounded-[20px] bg-white border border-slate-200/60 p-4" />
+                        <div className="h-[170px] rounded-[20px] bg-white border border-slate-200/60 p-4" />
+                        <div className="h-[170px] rounded-[20px] bg-white border border-slate-200/60 p-4" />
                     </div>
                 </div>
             </div>
@@ -178,26 +121,23 @@ const StudentHome = () => {
     const hasDueFees = Number(data.fees?.outstanding || 0) > 0;
     const currentMonthLabel = new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' });
     const monthFeeStatus = data.fees?.currentMonthStatus || (hasDueFees ? 'Unpaid' : 'Paid');
-
     const firstName = String(data.student.fullName || '').trim().split(' ')[0] || 'Student';
 
     return (
         <div className="animate-fade-in space-y-4 sm:space-y-5">
-            {/* Mobile-First Personal Greeting */}
-            <div className="flex flex-wrap items-end justify-between gap-2 px-0.5">
-                <div className="min-w-0 w-full">
-                    <h1 className="text-[21px] sm:text-3xl font-extrabold tracking-[-0.02em] text-slate-900 leading-tight break-words">
-                        ආයුබෝවන්, {firstName}
-                    </h1>
-                    <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500">
-                        <span className="inline-flex items-center rounded-md bg-blue-50 border border-blue-200/60 px-2 py-0.5 text-[11px] font-bold text-blue-700">
-                            Grade {data.student.grade}
-                        </span>
-                        <span className="font-mono text-slate-600">{data.student.studentId}</span>
-                        <span className="text-slate-300">·</span>
-                        <span>{data.student.academicYear}</span>
-                    </p>
-                </div>
+            {/* Personal Greeting */}
+            <div className="px-0.5">
+                <h1 className="text-[21px] sm:text-3xl font-extrabold tracking-[-0.02em] text-slate-900 leading-tight break-words">
+                    ආයුබෝවන්, {firstName}
+                </h1>
+                <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500">
+                    <span className="inline-flex items-center rounded-md bg-blue-50 border border-blue-200/60 px-2 py-0.5 text-[11px] font-bold text-blue-700">
+                        Grade {data.student.grade}
+                    </span>
+                    <span className="font-mono text-slate-600">{data.student.studentId}</span>
+                    <span className="text-slate-300">·</span>
+                    <span>{data.student.academicYear}</span>
+                </p>
             </div>
 
             <TeacherHeroBanner />
@@ -207,7 +147,7 @@ const StudentHome = () => {
                 {/* 1. Performance & Progress Card */}
                 <section className="app-card min-w-0 p-4 sm:p-6 lg:col-span-7 flex flex-col justify-between">
                     <div>
-                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
                             <div className="min-w-0">
                                 <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
                                     ඔබේ ප්‍රගතිය
@@ -226,164 +166,32 @@ const StudentHome = () => {
                         </div>
 
                         {hasProgress && gradeMeta ? (
-                            <>
-                                <div className="mt-2 flex items-start justify-between gap-2">
-                                    <div>
-                                        <div className="flex items-center gap-2.5 sm:gap-3">
-                                            <div className="flex items-baseline gap-0.5 leading-none">
-                                                <p className="text-4xl sm:text-5xl font-black tracking-tight text-blue-600">
-                                                    {avgScore}%
-                                                </p>
-                                            </div>
-                                            <span
-                                                className={`inline-flex items-center justify-center rounded-xl border px-3 py-1 text-sm sm:text-base font-black ${gradeMeta.badgeClass}`}
-                                            >
-                                                Grade {displayGrade}
-                                            </span>
-                                        </div>
-                                        <p className="mt-1.5 text-[11px] font-semibold text-slate-500">
-                                            සාමාන්‍ය ලකුණු · Average Marks
-                                            {examCount > 0 ? ` (විභාග ${examCount})` : ''}
-                                        </p>
-                                    </div>
-                                    <span className="mt-1.5 rounded-lg bg-slate-100/80 px-2.5 py-1 text-[11px] sm:text-xs font-bold text-slate-600 shrink-0">
-                                        {subjectLabel}
-                                    </span>
-                                </div>
-
-                                {/* Grade Scale Bar — Sri Lankan O/L boundaries */}
-                                <div className="mt-4 px-0.5">
-                                    <div className="relative">
-                                        <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                                            <div className="w-[35%] bg-rose-400" />
-                                            <div className="w-[15%] bg-orange-400" />
-                                            <div className="w-[15%] bg-amber-400" />
-                                            <div className="w-[10%] bg-sky-400" />
-                                            <div className="w-[25%] bg-emerald-500" />
-                                        </div>
-                                        <div
-                                            className="absolute top-1/2 -mt-2 h-4 w-4 rounded-full bg-slate-900 border-[2.5px] border-white shadow-md"
-                                            style={{
-                                                left: `${Math.max(
-                                                    3,
-                                                    Math.min(97, Number(avgScore) || 0)
-                                                )}%`,
-                                                transform: 'translateX(-50%)',
-                                            }}
-                                        />
-                                    </div>
-                                    <div className="mt-1.5 flex text-[10px] sm:text-[11px] font-extrabold text-slate-400">
-                                        <span className="w-[35%] text-center">F</span>
-                                        <span className="w-[15%] text-center">S</span>
-                                        <span className="w-[15%] text-center">C</span>
-                                        <span className="w-[10%] text-center">B</span>
-                                        <span className="w-[25%] text-center">A</span>
-                                    </div>
-                                </div>
-
-                                {/* 3 Mobile-Friendly Tiles */}
-                                <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-2.5">
-                                    <div className="rounded-2xl bg-slate-50/90 border border-slate-200/60 px-2 py-2.5 sm:py-3 text-center">
-                                        <p className="text-base sm:text-xl font-black text-slate-900 leading-none">
-                                            {latestPct != null ? `${latestPct}%` : '—'}
-                                        </p>
-                                        <p className="mt-1.5 text-[10px] sm:text-[11px] font-bold text-slate-700 leading-tight">
-                                            අවසන් විභාගය
-                                        </p>
-                                        <p className="mt-0.5 text-[9.5px] sm:text-[10px] font-medium text-slate-400 leading-tight">
-                                            Latest
-                                        </p>
-                                    </div>
-
-                                    <div className="rounded-2xl bg-slate-50/90 border border-slate-200/60 px-2 py-2.5 sm:py-3 text-center">
-                                        <p className="text-base sm:text-xl font-black text-slate-900 leading-none">
-                                            {latestResult?.gradeRank && latestResult?.cohortSize
-                                                ? `${latestResult.gradeRank}/${latestResult.cohortSize}`
-                                                : '—'}
-                                        </p>
-                                        <p className="mt-1.5 text-[10px] sm:text-[11px] font-bold text-slate-700 leading-tight">
-                                            ස්ථානය
-                                        </p>
-                                        <p className="mt-0.5 text-[9.5px] sm:text-[10px] font-medium text-slate-400 leading-tight truncate">
-                                            {latestResult?.gradeRank && latestResult?.cohortSize
-                                                ? `ළමුන් ${latestResult.cohortSize}න්`
-                                                : 'Rank'}
-                                        </p>
-                                    </div>
-
-                                    <div
-                                        className={`rounded-2xl border px-2 py-2.5 sm:py-3 text-center ${
-                                            scoreDiff > 0
-                                                ? 'bg-emerald-50/75 border-emerald-200/70'
-                                                : scoreDiff < 0
-                                                ? 'bg-rose-50/75 border-rose-200/70'
-                                                : 'bg-slate-50/90 border-slate-200/60'
-                                        }`}
-                                    >
-                                        <p
-                                            className={`text-base sm:text-xl font-black leading-none ${
-                                                scoreDiff > 0
-                                                    ? 'text-emerald-700'
-                                                    : scoreDiff < 0
-                                                    ? 'text-rose-700'
-                                                    : 'text-slate-800'
-                                            }`}
-                                        >
-                                            {scoreDiff == null
-                                                ? '—'
-                                                : scoreDiff > 0
-                                                ? `+${scoreDiff}%`
-                                                : scoreDiff < 0
-                                                ? `${scoreDiff}%`
-                                                : '0%'}
-                                        </p>
-                                        <p
-                                            className={`mt-1.5 text-[10px] sm:text-[11px] font-bold leading-tight ${
-                                                scoreDiff > 0
-                                                    ? 'text-emerald-800'
-                                                    : scoreDiff < 0
-                                                    ? 'text-rose-800'
-                                                    : 'text-slate-700'
-                                            }`}
-                                        >
-                                            {scoreDiff == null
-                                                ? 'පළමු විභාගය'
-                                                : scoreDiff > 0
-                                                ? 'වැඩිවී ඇත ▲'
-                                                : scoreDiff < 0
-                                                ? 'අඩුවී ඇත ▼'
-                                                : 'ස්ථාවරයි'}
-                                        </p>
-                                        <p
-                                            className={`mt-0.5 text-[9.5px] sm:text-[10px] font-medium leading-tight ${
-                                                scoreDiff > 0
-                                                    ? 'text-emerald-700/75'
-                                                    : scoreDiff < 0
-                                                    ? 'text-rose-700/75'
-                                                    : 'text-slate-400'
-                                            }`}
-                                        >
-                                            vs Last
-                                        </p>
-                                    </div>
-                                </div>
-                            </>
+                            <GradeSummaryPanel
+                                avgScore={avgScore}
+                                displayGrade={displayGrade}
+                                gradeMeta={gradeMeta}
+                                examCount={examCount}
+                                subjectLabel={subjectLabel}
+                                latestPct={latestPct}
+                                latestRank={latestResult?.gradeRank}
+                                cohortSize={latestResult?.cohortSize}
+                                scoreDiff={scoreDiff}
+                            />
                         ) : (
-                            <div className="py-6 px-2 text-center flex flex-col items-center justify-center">
-                                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-200/80 bg-amber-50 text-2xl shadow-2xs">
-                                    ✨
+                            <div className="py-5 px-2 text-center flex flex-col items-center justify-center">
+                                <div className="mb-2.5 flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-200/70 bg-blue-50 text-xl">
+                                    📊
                                 </div>
-                                <p className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
-                                    පන්තියට සාදරයෙන් පිළිගනිමු, {firstName}!
+                                <p className="text-sm sm:text-base font-bold text-slate-900">
+                                    විභාග ප්‍රතිඵල මෙහි සටහන් වේ
                                 </p>
-                                <p className="mt-1.5 max-w-sm text-xs sm:text-sm font-medium text-slate-500 leading-relaxed">
-                                    ඔබේ ගණිත ගමන සාර්ථකව ආරම්භ කරන්න. පළමු විභාගයේ ප්‍රතිඵල නිකුත් වූ පසු ඔබගේ ලකුණු සහ ප්‍රගතිය මෙහි සටහන් වේ.
+                                <p className="mt-1 max-w-sm text-xs font-medium text-slate-500 leading-relaxed">
+                                    පළමු විභාගයේ ලකුණු නිකුත් වූ පසු ඔබගේ ප්‍රගතිය සහ පන්තියේ ස්ථානය මෙතැනින් බලාගත හැක.
                                 </p>
                             </div>
                         )}
                     </div>
 
-                    {/* Clean single-line footer with Latest Exam Name + All Results link */}
                     <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100/90 pt-3">
                         <p className="min-w-0 truncate text-xs font-medium text-slate-500">
                             {latestResult?.exam?.name ? (
@@ -428,20 +236,20 @@ const StudentHome = () => {
 
                             {data.attendance.totalEligibleSessions > 0 ? (
                                 <>
-                                    <p className="mt-2.5 text-2xl min-[380px]:text-3xl sm:text-4xl font-black tracking-tight text-slate-900 leading-none">
+                                    <p className="mt-2 text-2xl min-[380px]:text-3xl sm:text-4xl font-black tracking-tight text-slate-900 leading-none">
                                         {data.attendance.attendanceRate}%
                                     </p>
                                     <p className="mt-1 text-[11px] font-semibold text-slate-500">
-                                        මේ මස පන්ති දින {data.attendance.totalEligibleSessions}
+                                        පන්ති දින {data.attendance.totalEligibleSessions}
                                     </p>
                                 </>
                             ) : (
-                                <div className="mt-2.5">
+                                <div className="mt-2">
                                     <span className="inline-flex max-w-full items-center rounded-xl border border-blue-200/70 bg-blue-50 px-2 py-1 text-[11px] sm:text-xs font-bold text-blue-700">
                                         සූදානම් · Ready
                                     </span>
                                     <p className="mt-1.5 text-[11px] font-medium text-slate-500 leading-snug">
-                                        පළමු පන්ති දිනයෙන් පසු සටහන් වේ
+                                        පන්ති දින පසු සටහන් වේ
                                     </p>
                                 </div>
                             )}
@@ -491,16 +299,16 @@ const StudentHome = () => {
                             </div>
 
                             {monthFeeStatus === 'Paid' ? (
-                                <div className="mt-2.5">
+                                <div className="mt-2">
                                     <span className="inline-flex max-w-full items-center gap-1 rounded-xl border border-emerald-200/70 bg-emerald-50 px-2 py-1 text-[11px] sm:text-sm font-extrabold text-emerald-700">
                                         ✓ ගෙවා ඇත
                                     </span>
                                     <p className="mt-1.5 text-[11px] font-semibold text-slate-500">
-                                        Paid for this month
+                                        Settled for month
                                     </p>
                                 </div>
                             ) : monthFeeStatus === 'Waived' ? (
-                                <div className="mt-2.5">
+                                <div className="mt-2">
                                     <span className="inline-flex max-w-full items-center gap-1 rounded-xl border border-blue-200/70 bg-blue-50 px-2 py-1 text-[11px] sm:text-sm font-extrabold text-blue-700">
                                         Free Card
                                     </span>
@@ -509,7 +317,7 @@ const StudentHome = () => {
                                     </p>
                                 </div>
                             ) : monthFeeStatus === 'Unpaid' ? (
-                                <div className="mt-2.5">
+                                <div className="mt-2">
                                     <p className="text-lg min-[380px]:text-xl sm:text-2xl font-black text-rose-600 break-words leading-tight">
                                         {money(data.fees.currentMonthAmount || data.fees.outstanding)}
                                     </p>
@@ -518,7 +326,7 @@ const StudentHome = () => {
                                     </p>
                                 </div>
                             ) : (
-                                <div className="mt-2.5">
+                                <div className="mt-2">
                                     <span className="inline-flex max-w-full items-center rounded-xl border border-slate-200/70 bg-slate-50 px-2 py-1 text-[11px] sm:text-xs font-bold text-slate-700">
                                         සටහන් කර නැත
                                     </span>
@@ -537,7 +345,7 @@ const StudentHome = () => {
                 </div>
             </div>
 
-            {/* Dalisa Speed Maths Quick-Launch Strip with Live Weekly Goal */}
+            {/* Dalisa 2.0 Speed Maths Quick-Launch Strip */}
             <Link
                 to="/student/dalisa"
                 className="group flex w-full min-w-0 items-center justify-between gap-3 rounded-[20px] border border-indigo-200/60 bg-gradient-to-r from-indigo-50/90 via-blue-50/80 to-sky-50/80 px-3.5 py-3.5 sm:px-5 sm:py-4 shadow-[0_4px_16px_-6px_rgba(37,99,235,0.12)] transition hover:border-indigo-300/80 active:scale-[0.985]"
@@ -578,32 +386,31 @@ const StudentHome = () => {
                 </span>
             </Link>
 
-            {/* ROW 2: My Classes Schedule & Study Materials / Tutes */}
-            <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-2">
-                {/* 4. My Classes & Schedule */}
+            {/* ROW 2: Class Schedule (+ Study Materials ONLY when materials exist) */}
+            <div className={`grid grid-cols-1 gap-4 sm:gap-5 ${materials.length > 0 ? 'lg:grid-cols-2' : ''}`}>
                 <section className="app-card min-w-0 p-4 sm:p-6">
-                    <div className="border-b border-slate-100 pb-3">
+                    <div className="pb-2">
                         <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
                             මගේ පන්ති සහ කාලසටහන
                         </h2>
-                        <p className="text-xs font-semibold text-blue-700">Class Schedule</p>
+                        <p className="text-[11px] sm:text-xs font-semibold text-blue-600">Class Schedule</p>
                     </div>
-                    <div className="mt-3.5 space-y-2.5">
+                    <div className="mt-2.5 space-y-2.5">
                         {data.classes.length ? (
                             data.classes.map((classItem) => (
                                 <div
                                     key={classItem._id}
-                                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 hover:bg-blue-50/40 hover:border-blue-200 transition"
+                                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-2xl border border-slate-200/70 bg-slate-50/75 p-3.5 transition hover:border-blue-200 hover:bg-blue-50/35"
                                 >
                                     <div className="min-w-0">
                                         <p className="font-bold text-sm sm:text-base text-slate-900 leading-snug">
                                             {classItem.className}
                                         </p>
-                                        <p className="text-xs font-medium text-slate-600 mt-0.5">
+                                        <p className="text-xs font-medium text-slate-500 mt-0.5">
                                             {classItem.subject} · {classItem.location || 'Main Hall'}
                                         </p>
                                     </div>
-                                    <span className="self-start sm:self-center inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-800 shrink-0">
+                                    <span className="self-start sm:self-center inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-xl border border-blue-200/75 bg-blue-50/90 px-2.5 py-1 text-xs font-bold text-blue-700 shrink-0">
                                         <span>📅</span>
                                         <span>
                                             {classItem.day}s · {classItem.startTime} - {classItem.endTime}
@@ -612,21 +419,22 @@ const StudentHome = () => {
                                 </div>
                             ))
                         ) : (
-                            <p className="py-4 text-sm font-medium text-slate-500">No active classes enrolled.</p>
+                            <p className="py-3 text-sm font-medium text-slate-500">No active classes enrolled.</p>
                         )}
                     </div>
                 </section>
 
-                {/* 5. Study Materials / Tutes */}
-                <section className="app-card min-w-0 p-4 sm:p-6">
-                    <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                        <div className="min-w-0">
-                            <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
-                                පාඩම් නිබන්ධන
-                            </h2>
-                            <p className="text-xs font-semibold text-blue-700">Study Materials & Tutes</p>
-                        </div>
-                        {materials.length > 0 && (
+                {materials.length > 0 && (
+                    <section className="app-card min-w-0 p-4 sm:p-6">
+                        <div className="flex items-center justify-between gap-2 pb-2">
+                            <div className="min-w-0">
+                                <h2 className="text-base sm:text-lg font-bold leading-snug text-slate-900">
+                                    පාඩම් නිබන්ධන
+                                </h2>
+                                <p className="text-[11px] sm:text-xs font-semibold text-blue-600">
+                                    Study Materials & Tutes
+                                </p>
+                            </div>
                             <button
                                 type="button"
                                 onClick={openAllMaterialsModal}
@@ -635,11 +443,9 @@ const StudentHome = () => {
                                 <span>සියල්ල ({data.totalMaterialsCount ?? materials.length})</span>
                                 <span>→</span>
                             </button>
-                        )}
-                    </div>
+                        </div>
 
-                    {materials.length > 0 ? (
-                        <div className="mt-3.5 overflow-hidden rounded-xl border border-slate-200 bg-white divide-y divide-slate-100 shadow-xs">
+                        <div className="mt-2.5 overflow-hidden rounded-2xl border border-slate-200/70 bg-white divide-y divide-slate-100">
                             {materials.map((mat) => (
                                 <div
                                     key={mat._id}
@@ -674,7 +480,7 @@ const StudentHome = () => {
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             title="බලන්න · View"
-                                            aria-label="View material"
+                                            aria-label={`View ${mat.title}`}
                                             className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
                                         >
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -688,7 +494,7 @@ const StudentHome = () => {
                                             rel="noopener noreferrer"
                                             download
                                             title="Download PDF"
-                                            aria-label="Download material"
+                                            aria-label={`Download ${mat.title}`}
                                             className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-2xs transition hover:bg-blue-700 active:scale-95"
                                         >
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="h-4 w-4">
@@ -701,32 +507,23 @@ const StudentHome = () => {
                                 </div>
                             ))}
                         </div>
-                    ) : (
-                        <div className="py-6 text-center flex flex-col items-center justify-center">
-                            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 mb-2">
-                                <Icon name="materials" size={19} />
-                            </span>
-                            <p className="text-sm font-bold text-slate-800">තවම නිබන්ධන එක් කර නැත</p>
-                            <p className="mt-1 text-xs font-medium text-slate-500 max-w-xs">
-                                ගුරුතුමා Tutes සහ ප්‍රශ්න පත්‍ර එක් කළ විට මෙහි දිස්වේ.
-                            </p>
-                        </div>
-                    )}
-                </section>
+                    </section>
+                )}
             </div>
 
-            {/* All Study Materials Searchable Modal (portaled above bottom nav) */}
-            <AllMaterialsModal
-                isOpen={showAllMaterials}
-                onClose={() => setShowAllMaterials(false)}
-                allMaterials={allMaterials}
-                filteredAllMaterials={filteredAllMaterials}
-                materialsLoading={materialsLoading}
-                materialSearch={materialSearch}
-                onSearchChange={setMaterialSearch}
-                toPreviewHref={toPreviewHref}
-                toDownloadHref={toDownloadHref}
-            />
+            {materials.length > 0 && (
+                <AllMaterialsModal
+                    isOpen={showAllMaterials}
+                    onClose={() => setShowAllMaterials(false)}
+                    allMaterials={allMaterials}
+                    filteredAllMaterials={filteredAllMaterials}
+                    materialsLoading={materialsLoading}
+                    materialSearch={materialSearch}
+                    onSearchChange={setMaterialSearch}
+                    toPreviewHref={toPreviewHref}
+                    toDownloadHref={toDownloadHref}
+                />
+            )}
         </div>
     );
 };
