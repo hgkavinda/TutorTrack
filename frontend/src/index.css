@@ -11,8 +11,11 @@
   --color-text-main: #172033;
 }
 
+html,
 body {
   margin: 0;
+  max-width: 100%;
+  overflow-x: clip;
   font-family: 'Plus Jakarta Sans', 'Noto Sans Sinhala', sans-serif;
   background-color: var(--color-bg-light);
   color: var(--color-text-main);

@@ -1,7 +1,7 @@
 const BrandLogo = ({ size = 'md', className = '' }) => {
     const sizeMap = {
-        sm: 'h-9 w-[54px]',
-        md: 'h-11 w-[64px] sm:h-12 sm:w-[70px]',
+        sm: 'h-8 w-[46px] sm:h-9 sm:w-[54px]',
+        md: 'h-9 w-[50px] sm:h-12 sm:w-[68px]',
         lg: 'h-14 w-[84px]',
         xl: 'h-[142px] w-[200px]',
     };
