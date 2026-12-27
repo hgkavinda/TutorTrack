@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'r
 import api from '../api/client';
 import { AuthContext } from '../context/AuthContextValue';
 import StudentPageHeader from '../components/StudentPageHeader';
+import ConstellationCanvas from '../components/ConstellationCanvas';
 import GradeLeaderboardCard from '../components/StudentDalisa/GradeLeaderboardCard';
 import {
     formatHeaderNum,
@@ -201,6 +202,7 @@ const StudentDalisa = () => {
                 <>
                     {/* Top Gamified Weekly Goal + Rank Banner */}
                     <section className="relative overflow-hidden rounded-[22px] border border-indigo-200/70 bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#312e81] p-4 sm:p-6 text-white shadow-[0_14px_34px_-12px_rgba(30,58,138,0.4)]">
+                        <ConstellationCanvas tone="dark" maxNodes={38} />
                         <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-blue-400/20 blur-2xl" />
                         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                             <div className="space-y-1">

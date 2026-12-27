@@ -1,6 +1,7 @@
 import { useContext, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContextValue';
+import ConstellationCanvas from '../components/ConstellationCanvas';
 
 const LockIcon = () => (
     <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
@@ -68,6 +69,7 @@ const StudentChangePassword = () => {
 
     return (
         <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#edf2fb] via-[#f6f8fc] to-[#e8eeff] px-4 py-8">
+            <ConstellationCanvas tone="light" maxNodes={58} />
             <div className="animate-fade-in relative z-10 w-full max-w-[420px] overflow-hidden rounded-[28px] border border-slate-200/50 bg-white shadow-[0_20px_50px_-16px_rgba(15,23,42,0.08),0_1px_3px_rgba(15,23,42,0.03)]">
                 {/* Subtle Top Brand Accent */}
                 <div className="h-[2.5px] w-full bg-gradient-to-r from-blue-500/60 via-indigo-500/75 to-blue-500/60" />

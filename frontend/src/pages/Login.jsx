@@ -2,6 +2,7 @@ import { useState, useContext, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContextValue';
 import api from '../api/client';
+import ConstellationCanvas from '../components/ConstellationCanvas';
 
 const toWhatsAppDigits = (raw) => {
     if (!raw) return '';
@@ -109,6 +110,7 @@ const Login = () => {
 
     return (
         <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#edf2fb] via-[#f6f8fc] to-[#e8eeff] px-4 py-8">
+            <ConstellationCanvas tone="light" maxNodes={58} />
             {/* Main Login Card */}
             <div className="relative z-10 w-full max-w-[420px] overflow-hidden rounded-[28px] border border-slate-200/50 bg-white shadow-[0_20px_50px_-16px_rgba(15,23,42,0.08),0_1px_3px_rgba(15,23,42,0.03)]">
                 {/* Subtle Top Brand Accent */}

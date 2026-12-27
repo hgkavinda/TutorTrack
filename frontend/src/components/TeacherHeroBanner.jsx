@@ -1,6 +1,9 @@
+import ConstellationCanvas from './ConstellationCanvas';
+
 const TeacherHeroBanner = () => {
     return (
         <div className="relative w-full overflow-hidden rounded-[22px] border border-blue-200/75 bg-gradient-to-br from-[#e6efff] via-[#eff4ff] to-[#e2e9ff] shadow-[0_10px_28px_-10px_rgba(37,99,235,0.16),0_1px_3px_rgba(15,23,42,0.03)]">
+            <ConstellationCanvas tone="light" maxNodes={38} />
             {/* Subtle brand accents */}
             <div className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-blue-600 via-indigo-500 to-blue-500" />
             <div className="pointer-events-none absolute -left-14 -top-14 h-44 w-44 rounded-full bg-white/60 blur-2xl" />
